@@ -3445,6 +3445,95 @@ function openReportDatePicker(){if(!$('reportFromDate')?.value)syncReportMonthRa
 function closeReportDatePicker(){const p=$('reportDatePopup');if(p)p.classList.remove('open');}
 function setReportPreset(kind){const now=new Date();let from=new Date(now),to=new Date(now);const startMonth=(d)=>new Date(d.getFullYear(),d.getMonth(),1);const endMonth=(d)=>new Date(d.getFullYear(),d.getMonth()+1,0);if(kind==='last10')from.setDate(now.getDate()-9);if(kind==='this10')from.setDate(Math.max(1,now.getDate()-9));if(kind==='last15')from.setDate(now.getDate()-14);if(kind==='this15')from.setDate(Math.max(1,now.getDate()-14));if(kind==='lastMonth'){from=startMonth(new Date(now.getFullYear(),now.getMonth()-1,1));to=endMonth(from);}if(kind==='thisMonth'){from=startMonth(now);to=now;}if(kind==='lastYear'){from=new Date(now.getFullYear()-1,0,1);to=new Date(now.getFullYear()-1,11,31);}if(kind==='thisYear'){from=new Date(now.getFullYear(),0,1);to=now;}const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('reportFromDate').value=fmt(from);$('reportToDate').value=fmt(to);}
 function applyReportDateRange(){const from=$('reportFromDate').value,to=$('reportToDate').value;if(!from||!to||from>to){alert('Sahi Start Date aur End Date select karein.');return;}updateReportDateLabel(from,to);closeReportDatePicker();const month=from.slice(0,7);if($('reportMonth'))$('reportMonth').value=month;}
+
+async function createReferencePdfBlob(sourceElement, type) {
+  if (!sourceElement) throw new Error('PDF content not found');
+  if (typeof html2pdf === 'undefined') {
+    throw new Error('PDF library load nahi hui!');
+  }
+
+  const isBill = type === 'bill';
+  const clone = sourceElement.cloneNode(true);
+
+  clone.querySelectorAll(
+    '.report-export-actions, button, input, select'
+  ).forEach(el => el.remove());
+
+  const reportWidth = Math.max(
+    sourceElement.scrollWidth,
+    sourceElement.clientWidth,
+    794
+  );
+
+  const holder = document.createElement('div');
+  holder.style.cssText =
+    'position:fixed;left:0;top:0;z-index:-2147483000;' +
+    'background:#fff;overflow:visible;pointer-events:none;' +
+    `width:${isBill ? 794 : reportWidth}px;`;
+
+  if (isBill) {
+    clone.style.width = '180mm';
+    clone.style.maxWidth = 'none';
+    clone.style.margin = '0';
+    clone.style.boxSizing = 'border-box';
+  } else {
+    clone.style.width = reportWidth + 'px';
+    clone.style.maxWidth = 'none';
+    clone.style.boxSizing = 'border-box';
+  }
+
+  holder.appendChild(clone);
+  document.body.appendChild(holder);
+
+  try {
+    const options = isBill ? {
+      margin: [8, 8, 8, 8],
+      image: { type: 'jpeg', quality: 1 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        windowWidth: 794,
+        scrollY: 0
+      },
+      jsPDF: {
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait'
+      },
+      pagebreak: { mode: ['css', 'legacy'] }
+    } : {
+      margin: [6, 6, 6, 6],
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        windowWidth: reportWidth,
+        windowHeight: Math.max(clone.scrollHeight, 1),
+        scrollY: 0
+      },
+      jsPDF: {
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait'
+      },
+      pagebreak: {
+        mode: ['css', 'legacy'],
+        avoid: ['tr']
+      }
+    };
+
+    return await html2pdf()
+      .set(options)
+      .from(clone)
+      .outputPdf('blob');
+
+  } finally {
+    holder.remove();
+  }
+}
+
 function reportPdfOptions(){return {margin:[6,6,6,6],image:{type:'jpeg',quality:.98},html2canvas:{scale:1.6,useCORS:true,backgroundColor:'#fff',windowWidth:1160,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['tr','thead','h2','h3']}};}
 
 async function downloadReportPDF() {
