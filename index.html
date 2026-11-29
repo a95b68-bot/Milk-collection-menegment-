@@ -3365,7 +3365,8 @@ async function downloadCustomBillPDF() {
   const element = document.getElementById('billPrintArea');
   if (!element) { alert('Pehle bill generate karein!'); return; }
   try {
-    const blob = await createReferencePdfBlob(element, 'bill');
+const blob = await createDairyPdfBlob(element, 'landscape');
+
     downloadDairyPdfBlob(blob, 'Customer_Bill.pdf');
   } catch (error) {
     console.error(error);
@@ -3377,7 +3378,8 @@ async function shareCustomBillPDF() {
   const element = document.getElementById('billPrintArea');
   if (!element) { alert('Pehle bill generate karein!'); return; }
   try {
-    const blob = await createReferencePdfBlob(element, 'bill');
+    const blob = await createDairyPdfBlob(element, 'landscape');
+
     const file = new File([blob], 'Customer_Bill.pdf', { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Customer Bill' });
@@ -4168,16 +4170,19 @@ async function createDairyPdfBlob(sourceElement, orientation='landscape') {
       row.style.setProperty('page-break-inside','avoid','important');
     });
     table.querySelectorAll('th,td').forEach(cell => {
-      cell.style.setProperty('white-space','normal','important');
-      cell.style.setProperty('overflow-wrap','anywhere','important');
-      cell.style.setProperty('word-break','break-word','important');
-      cell.style.setProperty('vertical-align','middle','important');
-      cell.style.setProperty('font-size', isReport ? '9px' : (orientation === 'landscape' ? '10px' : '9px'), 'important');
-      cell.style.setProperty('line-height','1.25','important');
-      cell.style.setProperty('padding','5px 4px','important');
-      cell.style.setProperty('max-width','none','important');
-      cell.style.setProperty('box-sizing','border-box','important');
-    });
+  cell.style.removeProperty('min-width');
+  cell.style.setProperty('min-width','0','important');
+  cell.style.setProperty('white-space','normal','important');
+  cell.style.setProperty('overflow-wrap','break-word','important');
+  cell.style.setProperty('word-break','normal','important');
+  cell.style.setProperty('vertical-align','middle','important');
+  cell.style.setProperty('font-size', isReport ? '9.5px' : '10px', 'important');
+  cell.style.setProperty('line-height','1.3','important');
+  cell.style.setProperty('padding','5px 4px','important');
+  cell.style.setProperty('max-width','none','important');
+  cell.style.setProperty('box-sizing','border-box','important');
+});
+
   });
 
   clone.querySelectorAll('h1,h2,h3,h4,p').forEach(el => {
@@ -4204,7 +4209,8 @@ async function createDairyPdfBlob(sourceElement, orientation='landscape') {
     return await html2pdf().set({
       margin:[6,6,6,6],
       image:{type:'jpeg',quality:0.98},
-      html2canvas:{scale:1.35,useCORS:true,backgroundColor:'#ffffff',windowWidth:pageWidth+40,scrollX:0,scrollY:0,logging:false},
+     html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#ffffff',windowWidth:pageWidth,scrollX:0,scrollY:0,logging:false},
+
       jsPDF:{unit:'mm',format:'a4',orientation},
       pagebreak:{mode:['css','legacy'],avoid:['tr','thead','h2','h3']}
     }).from(clone).outputPdf('blob');
