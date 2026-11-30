@@ -4425,6 +4425,14 @@ window.dairyLogout = function() {
 };
 
 const dairyDB = firebase.firestore();
+  // Firebase Offline Storage
+dairyDB.enablePersistence({ synchronizeTabs: true })
+  .then(() => {
+    console.log('Firebase Offline Storage enabled');
+  })
+  .catch(error => {
+    console.warn('Firebase Offline Storage:', error.code, error.message);
+  });
 </script>
 
 <div id="rajputLoginBox" style="display:flex;position:fixed;inset:0;z-index:99999;background:#f3f7f4;align-items:center;justify-content:center;padding:20px;">
