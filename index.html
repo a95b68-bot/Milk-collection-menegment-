@@ -1871,6 +1871,12 @@ function calculateMilkRates() {
 
   updateMilkQualityInput(chartType);
 
+  if (!c) {
+    if ($('milkRate')) $('milkRate').value = '';
+    if ($('milkTotal')) $('milkTotal').value = '0.00';
+    return;
+  }
+
   let calculatedRate = 0;
   let calculatedSnf = 0;
 
@@ -2192,16 +2198,19 @@ function filterMilkCustomerOptions() {
   const matches = customers.filter(c =>
     `${c.name || ''} ${c.code || ''}`.toLocaleLowerCase().includes(search)
   );
-  select.innerHTML = matches.map(c =>
-    `<option value="${escapeAttr(c.code)}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`
-  ).join('');
+  
+  select.innerHTML =
+    '<option value="">-- Select Customer --</option>' +
+    matches.map(c =>
+      `<option value="${escapeAttr(c.code)}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`
+    ).join('');
+
   if (matches.some(c => String(c.code) === String(previous))) {
     select.value = previous;
-  } else if (matches.length === 1) {
-    select.value = String(matches[0].code);
-  } else if (matches.length) {
-    select.selectedIndex = 0;
+  } else {
+    select.value = '';
   }
+
   calculateMilkRates();
 }
 
