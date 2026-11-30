@@ -2194,6 +2194,13 @@ function filterMilkCustomerOptions() {
   const search = String($('milkCustomerSearch')?.value || '').trim().toLocaleLowerCase();
   const select = $('milkCustomer');
   if (!select) return;
+  
+  if (!search) {
+    select.selectedIndex = -1;
+    calculateMilkRates();
+    return;
+  }
+
   const previous = select.value;
   const matches = customers.filter(c =>
     `${c.name || ''} ${c.code || ''}`.toLocaleLowerCase().includes(search)
