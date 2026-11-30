@@ -4138,6 +4138,15 @@ async function createReferencePdfBlob(sourceElement, type) {
     el.style.setProperty('box-sizing', 'border-box', 'important');
   });
 
+  if (!isReport) {
+    clone.querySelectorAll('.bill-table-scroll').forEach(el => {
+      el.style.setProperty('width', '92%', 'important');
+      el.style.setProperty('max-width', '92%', 'important');
+      el.style.setProperty('margin-left', 'auto', 'important');
+      el.style.setProperty('margin-right', 'auto', 'important');
+    });
+  }
+
   clone.querySelectorAll('table').forEach(table => {
     table.style.removeProperty('min-width');
     table.style.setProperty('display', 'table', 'important');
