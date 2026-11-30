@@ -1478,6 +1478,24 @@ window.queueDairyCloudSave = function () {
     }
   }, 700);
 };
+  
+// Internet wapas aane par pending data sync karein
+window.addEventListener('online', function () {
+  console.log('Internet connected. Dairy sync retry...');
+  if (typeof window.queueDairyCloudSave === 'function') {
+    window.queueDairyCloudSave();
+  }
+});
+
+// App dobara active hone par bhi sync retry karein
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && navigator.onLine) {
+    if (typeof window.queueDairyCloudSave === 'function') {
+      window.queueDairyCloudSave();
+    }
+  }
+});
+
 window.loadDairyCloudData = async function () {
   try {
     if (typeof dairyAuth === 'undefined' || !dairyAuth.currentUser) {
