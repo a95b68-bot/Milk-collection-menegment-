@@ -3003,7 +3003,7 @@ function openMilkWhatsApp(id) {
   if (phone.length === 10) phone = '91' + phone;
   if (phone.length === 11 && phone.startsWith('0')) phone = '91' + phone.slice(1);
   
-  const body = `Namaste ${entry.name || ''},
+  const body = `hello ${entry.name || ''},
 
 Rajput Dairy Milk Entry:
 Date: ${entry.date || ''}
@@ -3016,8 +3016,7 @@ Rate: ₹${Number(entry.rate || 0).toFixed(2)}
 Total Amount: ₹${Number(entry.amount || 0).toFixed(2)}
 
 Dhanyawad!`;
-
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
+window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(body)}`;
 
 }
 function printMilkEntry(id) {
