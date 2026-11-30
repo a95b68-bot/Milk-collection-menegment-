@@ -3594,21 +3594,29 @@ function editAdvance(id) {
 }
 function deleteAdvance(id) { if(confirm('Kya aap is entry ko delete karna chahte hain?')) { advanceEntries=advanceEntries.filter(x=>String(x.id)!==String(id)); persist(); renderAdvances(); } }
 function printAdvance(id) { const a=advanceEntries.find(x=>String(x.id)===String(id)); if(!a)return; const w=window.open('','_blank'); if(!w){alert('Pop-up allow karein.');return;} w.document.write(`<h2>Rajput Dairy Milk — Advance Receipt</h2><p>Date: ${escapeHtml(a.date||'')}</p><p>Customer: ${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</p><p>Type: ${a.type}</p><h3>Amount: ₹${Number(a.amount||0).toFixed(2)}</h3><p>${escapeHtml(a.remark||'')}</p>`);w.document.close();w.print();}
+
 function findSecurityCustomer() {
   const v = $('securityCode').value.trim().toLocaleLowerCase();
-  const found = customers.filter(c =>
-    String(c.code || '').toLocaleLowerCase() === v ||
-    String(c.name || '').toLocaleLowerCase() === v
+  const matches = customers.filter(c =>
+    String(c.code || '').toLocaleLowerCase().includes(v) ||
+    String(c.name || '').toLocaleLowerCase().includes(v)
   );
-  $('securityName').value = found.length === 1 ? (found[0].name || '') : '';
+  const found = matches.length === 1 ? matches[0] : null;
+  $('securityName').value = found ? (found.name || '') : '';
 }
+
 
 function saveSecurityAdvance() {
   const v = $('securityCode').value.trim().toLocaleLowerCase();
-  const c = customers.find(x =>
+    const exact = customers.find(x =>
     String(x.code || '').toLocaleLowerCase() === v ||
     String(x.name || '').toLocaleLowerCase() === v
   );
+  const matches = customers.filter(x =>
+    String(x.code || '').toLocaleLowerCase().includes(v) ||
+    String(x.name || '').toLocaleLowerCase().includes(v)
+  );
+  const c = exact || (matches.length === 1 ? matches[0] : null);
   const amount = Number($('securityAmount').value);
   if (!c || !Number.isFinite(amount) || amount <= 0) {
     alert('Customer aur sahi amount bharein.');
