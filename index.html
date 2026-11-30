@@ -3045,14 +3045,101 @@ Dhanyawad!`;
 window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(body)}`;
 
 }
+
 function printMilkEntry(id) {
   const e = entries.find(x => String(x.id) === String(id));
   if (!e) return;
-  const w = window.open('', '_blank');
-  if (!w) return alert('Print ke liye popup allow karein.');
-  w.document.write(`<!doctype html><html><head><title>Milk Entry</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial;padding:20px}h2{color:#13864c}table{width:100%;border-collapse:collapse}td{padding:9px;border:1px solid #ccc}</style></head><body><h2>Rajput Dairy Milk</h2><h3>Milk Entry</h3><table><tr><td>Customer</td><td>${escapeHtml(e.name || '')} (${escapeHtml(e.code || '')})</td></tr><tr><td>Date / Shift</td><td>${escapeHtml(e.date || '')} / ${escapeHtml(e.shift || '')}</td></tr><tr><td>Milk</td><td>${escapeHtml(e.qty)}</td></tr><tr><td>Fat</td><td>${escapeHtml(e.fat)}</td></tr><tr><td>CLR</td><td>${escapeHtml(e.clr)}</td></tr><tr><td>SNF</td><td>${escapeHtml(e.snf)}</td></tr><tr><td>Rate</td><td>₹${Number(e.rate || 0).toFixed(2)}</td></tr><tr><td>Amount</td><td>₹${Number(e.amount || 0).toFixed(2)}</td></tr></table><script>window.onload=()=>window.print()<\/script></body></html>`);
-  w.document.close();
+
+  const oldPreview = document.getElementById('milkEntryPrintPreview');
+  if (oldPreview) oldPreview.remove();
+
+  const preview = document.createElement('div');
+  preview.id = 'milkEntryPrintPreview';
+
+  preview.innerHTML = `
+    <style>
+      #milkEntryPrintPreview {
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: white;
+        padding: 20px;
+        overflow: auto;
+        color: #000;
+        font-family: Arial, sans-serif;
+      }
+      #milkEntryPrintPreview h2 { color: #13864c; }
+      #milkEntryPrintPreview table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      #milkEntryPrintPreview td {
+        padding: 9px;
+        border: 1px solid #ccc;
+      }
+      #milkEntryPrintPreview .milk-print-actions {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      #milkEntryPrintPreview button {
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 6px;
+        background: #13864c;
+        color: white;
+        font-size: 15px;
+      }
+      @media print {
+        body * { visibility: hidden !important; }
+        #milkEntryPrintPreview,
+        #milkEntryPrintPreview * {
+          visibility: visible !important;
+        }
+        #milkEntryPrintPreview {
+          position: absolute !important;
+          inset: 0 !important;
+          overflow: visible !important;
+          width: 100% !important;
+          padding: 10px !important;
+        }
+        #milkEntryPrintPreview .milk-print-actions {
+          display: none !important;
+        }
+      }
+    </style>
+
+    <div class="milk-print-actions">
+      <button type="button" id="milkPrintBack">← Back</button>
+      <button type="button" id="milkPrintNow">🖨 Print</button>
+    </div>
+
+    <h2>Rajput Dairy Milk</h2>
+    <h3>Milk Entry</h3>
+
+    <table>
+      <tr><td>Customer</td><td>${escapeHtml(e.name || '')} (${escapeHtml(e.code || '')})</td></tr>
+      <tr><td>Date / Shift</td><td>${escapeHtml(e.date || '')} / ${escapeHtml(e.shift || '')}</td></tr>
+      <tr><td>Milk</td><td>${escapeHtml(e.qty)}</td></tr>
+      <tr><td>Fat</td><td>${escapeHtml(e.fat)}</td></tr>
+      <tr><td>CLR</td><td>${escapeHtml(e.clr)}</td></tr>
+      <tr><td>SNF</td><td>${escapeHtml(e.snf)}</td></tr>
+      <tr><td>Rate</td><td>₹${Number(e.rate || 0).toFixed(2)}</td></tr>
+      <tr><td>Amount</td><td>₹${Number(e.amount || 0).toFixed(2)}</td></tr>
+    </table>
+  `;
+
+  document.body.appendChild(preview);
+
+  document.getElementById('milkPrintBack').onclick = () => {
+    preview.remove();
+  };
+
+  document.getElementById('milkPrintNow').onclick = () => {
+    window.print();
+  };
 }
+
 
 function editMilkEntry(id) {
   const e = entries.find(x => x.id === id);
