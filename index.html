@@ -1871,12 +1871,6 @@ function calculateMilkRates() {
 
   updateMilkQualityInput(chartType);
 
-  if (!c) {
-    if ($('milkRate')) $('milkRate').value = '';
-    if ($('milkTotal')) $('milkTotal').value = '0.00';
-    return;
-  }
-
   let calculatedRate = 0;
   let calculatedSnf = 0;
 
