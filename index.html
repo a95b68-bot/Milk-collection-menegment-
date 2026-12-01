@@ -3147,7 +3147,21 @@ function editMilkEntry(id) {
   
   $('milkDate').value = e.date;
   setMilkShift(e.shift || 'Morning');
-  if ($('milkCustomer')) $('milkCustomer').value = e.code;
+  
+  const customerSearch = $('milkCustomerSearch');
+  if (customerSearch) customerSearch.value = '';
+
+  const milkCustomerSelect = $('milkCustomer');
+  if (milkCustomerSelect) {
+    milkCustomerSelect.innerHTML =
+      '<option value="">-- Select Customer --</option>' +
+      customers.map(c =>
+        `<option value="${escapeAttr(c.code)}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`
+      ).join('');
+
+    milkCustomerSelect.value = String(e.code || '');
+  }
+
   if ($('milkQty')) $('milkQty').value = e.qty;
   if ($('milkFat')) $('milkFat').value = e.fat;
   if ($('milkClr')) $('milkClr').value = e.clr || '';
