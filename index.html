@@ -3012,10 +3012,7 @@ function renderMilkEntries() {
     return;
   }
   // Show only the two newest entries; older entries remain safely stored.
-  const recentEntries = [...entries].sort((a, b) => {
-    const da = String(a.date || '');
-    const db = String(b.date || '');
-    if (da !== db) return db.localeCompare(da);
+    const recentEntries = [...entries].sort((a, b) => {
     return (Number(b.id) || 0) - (Number(a.id) || 0);
   }).slice(0, 2);
   box.innerHTML = recentEntries.map(e => {
