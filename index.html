@@ -3230,7 +3230,14 @@ function dashboard() {
   if ($('fat')) $('fat').textContent = avgFat.toFixed(2);
 
   // Average CLR (Weighted Average)
-  const avgClr = qty ? rows.reduce((s, e) => s + (Number(e.clr) || 0) * (Number(e.qty) || 0), 0) / qty : 0;
+  
+const avgClr = qty ? rows.reduce((s, e) => {
+  const fat = Number(e.fat) || 0;
+  const snf = Number(e.snf) || 0;
+  const clr = snf > 0 ? (snf - (0.2 * fat) - 0.14) * 4 : (Number(e.clr) || 0);
+  return s + clr * (Number(e.qty) || 0);
+}, 0) / qty : 0;
+
   if ($('clr')) $('clr').textContent = avgClr.toFixed(2);
 
   // Average SNF saved entry values se nikalein; dashboard par dobara formula na lagayein.
