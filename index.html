@@ -2905,7 +2905,11 @@ function saveMilk() {
 
   const qty = Number($('milkQty').value);
   const fat = Number($('milkFat').value);
-  const clr = Number($('milkClr').value);
+const rateChart = getCurrentRateConfig(c).chart;
+const inputQuality = Number($('milkClr').value) || 0;
+const otherQuality = Number($('milkSnf').value) || 0;
+const clr = rateChart === 'Fat/SNF' ? otherQuality : inputQuality;
+const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   const rate = Number($('milkRate').value);
 
   if (!qty || !rate) {
@@ -2936,7 +2940,7 @@ function saveMilk() {
     qty,
     fat,
     clr,
-    snf: Number($('milkSnf')?.value) || 0,
+  snf: snf,
     rate,
     amount: qty * rate
   };
