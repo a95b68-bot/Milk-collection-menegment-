@@ -2274,7 +2274,26 @@ function deleteCustomer(code) {
     dashboard();
   }
 }
+function openGlobalRateSettings() {
+  currentRateTargetCustomer = null;
+  leaderRateSettingsMode = false;
 
+  if ($('rateSettingsTitle')) {
+    $('rateSettingsTitle').textContent = '';
+  }
+
+  selectedRateChart = localStorage.getItem('rajput_rate_chart') || 'Only Fat';
+
+  const radio = document.querySelector(
+    `input[name="rateBasedOn"][value="${selectedRateChart}"]`
+  );
+
+  if (radio) radio.checked = true;
+
+  renderRateSlots();
+  renderRateChartTable();
+  show('rateSettings');
+}
 function openCustRateSettings(code) {
   openDropdownCode = null;
   currentRateTargetCustomer = code;
@@ -2323,21 +2342,21 @@ function openLeaderCustomerRateList() {
   leaderRateSettingsMode = true;
   openCustRateSettings(code);
 }
-function handleRateBack() {
-  if (leaderRateSettingsMode) {
-    currentRateTargetCustomer = null;
-    leaderRateSettingsMode = false;
-    show('leaderRateChanger');
-  } else if (currentRateTargetCustomer) {
-    currentRateTargetCustomer = null;
+  function handleRateBack() {
+  const fallbackPage = leaderRateSettingsMode
+    ? 'leaderRateChanger'
+    : currentRateTargetCustomer
+      ? 'customers'
+      : 'settings';
 
-    if (history.state && history.state.rajputApp && history.state.view === 'rateSettings') {
-      history.back();
-    } else {
-      show('customers');
-    }
+  currentRateTargetCustomer = null;
+  leaderRateSettingsMode = false;
+
+  if (history.state && history.state.rajputApp &&
+      history.state.view === 'rateSettings' && history.length > 1) {
+    history.back();
   } else {
-    show('settings');
+    show(fallbackPage);
   }
 }
 
