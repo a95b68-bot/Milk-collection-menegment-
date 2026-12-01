@@ -2323,7 +2323,6 @@ function openLeaderCustomerRateList() {
   leaderRateSettingsMode = true;
   openCustRateSettings(code);
 }
-
 function handleRateBack() {
   if (leaderRateSettingsMode) {
     currentRateTargetCustomer = null;
@@ -2331,7 +2330,12 @@ function handleRateBack() {
     show('leaderRateChanger');
   } else if (currentRateTargetCustomer) {
     currentRateTargetCustomer = null;
-    show('customers');
+
+    if (history.state && history.state.rajputApp && history.state.view === 'rateSettings') {
+      history.back();
+    } else {
+      show('customers');
+    }
   } else {
     show('settings');
   }
