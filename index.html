@@ -1470,7 +1470,7 @@ let advanceEntries = JSON.parse(localStorage.getItem('rajput_advance_entries') |
 let securityAdvanceEntries = JSON.parse(localStorage.getItem('rajput_security_advance_entries') || '[]');
 let editingAdvanceId = null;
 let editingSecurityAdvanceId = null;
-let shift = 'Morning';
+let shift = new Date().getHours() >= 12 ? 'Evening' : 'Morning';
 let period = 'Total';
 let editingCode = null;
 let currentAdvanceType = 'Pay';
