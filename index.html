@@ -3184,6 +3184,56 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   setTimeout(() => toast.remove(), 2500);
 }
 
+function saveMilkDraft() {
+  const draft = {
+    date: $('milkDate')?.value || '',
+    shift: $('milkShift')?.value || 'Morning',
+    search: $('milkCustomerSearch')?.value || '',
+    customer: $('milkCustomer')?.value || '',
+    qty: $('milkQty')?.value || '',
+    fat: $('milkFat')?.value || '',
+    clr: $('milkClr')?.value || '',
+    rate: $('milkRate')?.value || ''
+  };
+
+  try {
+    localStorage.setItem('rajput_milk_entry_draft', JSON.stringify(draft));
+  } catch (e) {
+    console.warn('Milk draft save failed:', e);
+  }
+}
+
+function restoreMilkDraft() {
+  try {
+    const saved = localStorage.getItem('rajput_milk_entry_draft');
+    if (!saved) return;
+
+    const draft = JSON.parse(saved);
+
+    if ($('milkDate')) $('milkDate').value = draft.date || $('milkDate').value;
+    updateMilkDateLabel();
+
+    if ($('milkCustomerSearch')) {
+      $('milkCustomerSearch').value = draft.search || '';
+      filterMilkCustomerOptions();
+    }
+
+    if ($('milkCustomer') && draft.customer) {
+      $('milkCustomer').value = draft.customer;
+    }
+
+    if ($('milkQty')) $('milkQty').value = draft.qty || '';
+    if ($('milkFat')) $('milkFat').value = draft.fat || '';
+    if ($('milkClr')) $('milkClr').value = draft.clr || '';
+    if ($('milkRate')) $('milkRate').value = draft.rate || '';
+
+    setMilkShift(draft.shift || 'Morning');
+    calculateMilkRates();
+  } catch (e) {
+    console.warn('Milk draft restore failed:', e);
+  }
+}
+
 function resetMilkForm(keepSelectedDate = false, nextShift = null) {
   const selectedDate = $('milkDate')?.value || today;
   ['milkQty', 'milkFat', 'milkClr', 'milkSnf', 'milkTotal', 'milkRate'].forEach(id => {
