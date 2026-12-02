@@ -2840,7 +2840,7 @@ function renderRateChartTable() {
   const values = chartType === 'Fat/CLR'
     ? Array.from({ length: 21 }, (_, i) => 20 + i * 0.5)
     : chartType === 'Fat/SNF'
-      ? Array.from({ length: 21 }, (_, i) => 7 + i * 0.2)
+      ? Array.from({ length: 41 }, (_, i) => 7 + i * 0.1)
       : [];
 
   let html = `<div style="overflow:auto;max-height:420px;width:100%;">
@@ -2858,7 +2858,7 @@ function renderRateChartTable() {
 
   html += `</tr></thead><tbody>`;
 
-  const fats = Array.from({ length: 26 }, (_, i) => 2.5 + i * 0.5);
+  const fats = Array.from({ length: 126 }, (_, i) => 2.5 + i * 0.1);
 
   fats.forEach(fat => {
     html += `<tr>
