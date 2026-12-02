@@ -3080,6 +3080,10 @@ function applyLeaderUpdatedRate() {
   leaderRatePreviewRows = [];
   leaderRatePreviewMeta = null;
 }
+  function formatFat(value) {
+  const fat = Number(value);
+  return Number.isFinite(fat) ? fat.toFixed(1) : '0.0';
+}
 function formatMilkDateLabel(value) {
   if (!value) return '';
   const parts = value.split('-').map(Number);
@@ -3385,10 +3389,22 @@ function editMilkEntry(id) {
   }
 
   if ($('milkQty')) $('milkQty').value = e.qty;
-  if ($('milkFat')) $('milkFat').value = e.fat;
-  if ($('milkClr')) $('milkClr').value = e.clr || '';
-  if ($('milkRate')) $('milkRate').value = e.rate;
-  if ($('milkTotal')) $('milkTotal').value = e.amount;
+if ($('milkFat')) $('milkFat').value = e.fat;
+
+const editCustomer = customers.find(c => String(c.code) === String(e.code));
+const editChart = getCurrentRateConfig(editCustomer).chart;
+
+updateMilkQualityInput(editChart);
+
+if ($('milkClr')) {
+  $('milkClr').value = editChart === 'Fat/SNF' ? (e.snf ?? '') : (e.clr ?? '');
+}
+if ($('milkSnf')) {
+  $('milkSnf').value = editChart === 'Fat/SNF' ? (e.clr ?? '') : (e.snf ?? '');
+}
+
+if ($('milkRate')) $('milkRate').value = e.rate;
+if ($('milkTotal')) $('milkTotal').value = e.amount;
 
   openCollectionTab('milkCollection');
   showToast('Entry edit ke liye load ho gayi hai!');
