@@ -4752,6 +4752,10 @@ window.onload = function() {
   renderRateChartTable();
   updateCustomerOptions();
   dashboard();
+  const bottomNav = document.querySelector('.bottom');
+if (bottomNav && $('home') && !$('home').classList.contains('hidden')) {
+  bottomNav.style.display = 'flex';
+}
   renderMilkEntries();
   renderAdvances();
   populateReportCustomers();
