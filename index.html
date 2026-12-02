@@ -1848,6 +1848,26 @@ function show(id){
   window.scrollTo(0,0);
 }
 
+function showReplaceHistory(id) {
+  const oldRestore = __appHistoryRestore;
+
+  __appHistoryRestore = true;
+  try {
+    show(id);
+  } finally {
+    __appHistoryRestore = oldRestore;
+  }
+
+  const current = history.state || {};
+
+  history.replaceState({
+    ...current,
+    rajputApp: true,
+    view: id,
+    kind: 'page'
+  }, '', location.href);
+}
+
 function setShift(s){
   shift = s;
   $('morning').classList.toggle('active', s === 'Morning');
