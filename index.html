@@ -1725,24 +1725,104 @@ function restore() {
 }
 
 let __appHistoryRestore = false;
+
 function __pushAppHistory(view, kind) {
   if (__appHistoryRestore || !window.history || !window.history.pushState) return;
-  const state = { rajputApp: true, view, kind: kind || 'page' };
+
   const current = history.state;
-  if (current && current.rajputApp && current.view === view && current.kind === state.kind) return;
-  history.pushState(state, '', location.pathname + location.search + location.hash);
+  kind = kind || 'page';
+
+  if (current && current.rajputApp &&
+      current.view === view && current.kind === kind) return;
+
+  const depth = current && current.rajputApp
+    ? (Number(current.depth) || 0) + 1
+    : 1;
+
+  const state = {
+    rajputApp: true,
+    view: view,
+    kind: kind,
+    depth: depth,
+    guard: false
+  };
+
+  history.pushState(
+    state,
+    '',
+    location.pathname + location.search + location.hash
+  );
 }
+
 if (window.history && window.history.replaceState) {
-  history.replaceState({ rajputApp: true, view: 'home', kind: 'page' }, '', location.href);
+  const homeState = {
+    rajputApp: true,
+    view: 'home',
+    kind: 'page',
+    depth: 0,
+    guard: false
+  };
+
+  history.replaceState(homeState, '', location.href);
+
+  history.pushState(
+    { ...homeState, guard: true },
+    '',
+    location.href
+  );
 }
+
+function appBack() {
+  const current = history.state;
+
+  if (current && current.rajputApp &&
+      (Number(current.depth) || 0) > 0) {
+    history.back();
+    return;
+  }
+
+  if (!current || !current.rajputApp ||
+      current.view !== 'home') {
+    __appHistoryRestore = true;
+    show('home');
+    __appHistoryRestore = false;
+  }
+}
+
 window.addEventListener('popstate', function(event) {
   const state = event.state;
-  if (!state || !state.rajputApp) { __appHistoryRestore = true; show('home'); __appHistoryRestore = false; return; }
+
   __appHistoryRestore = true;
-  if (state.kind === 'collection') openCollectionTab(state.view);
-  else show(state.view || 'home');
+
+  if (state && state.rajputApp) {
+    if (state.kind === 'collection') {
+      openCollectionTab(state.view);
+    } else {
+      show(state.view || 'home');
+    }
+
+    if ((Number(state.depth) || 0) === 0 && !state.guard) {
+      history.pushState(
+        { ...state, guard: true },
+        '',
+        location.pathname + location.search + location.hash
+      );
+    }
+  } else {
+    show('home');
+
+    history.pushState({
+      rajputApp: true,
+      view: 'home',
+      kind: 'page',
+      depth: 0,
+      guard: true
+    }, '', location.href);
+  }
+
   __appHistoryRestore = false;
 });
+
 
 
 function toggleSideMenu(force) {
