@@ -3126,10 +3126,11 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   const entryDate = $('milkDate').value || today;
   const entryShift = $('milkShift').value || shift;
   const duplicateEntry = entries.find(e =>
-    String(e.code) === String(code) &&
-    e.date === entryDate &&
-    (e.shift || 'Morning') === entryShift
-  );
+  String(e.id) !== String(editingMilkEntryId) &&
+  String(e.code) === String(code) &&
+  e.date === entryDate &&
+  (e.shift || 'Morning') === entryShift
+);
   if (duplicateEntry) {
     const proceed = confirm(
       `${c.name} ki ${entryDate} ki ${entryShift} entry pehle se saved hai.\n\nKya aap phir bhi ek aur entry save karna chahte hain?`
