@@ -1465,6 +1465,7 @@ if ($('cmToDate')) $('cmToDate').value = today;
 
 let customers = JSON.parse(localStorage.getItem('rajput_customers') || '[]');
 let entries = JSON.parse(localStorage.getItem('rajput_entries') || '[]');
+  let editingMilkEntryId = null;
 let advanceEntries = JSON.parse(localStorage.getItem('rajput_advance_entries') || '[]');
 let securityAdvanceEntries = JSON.parse(localStorage.getItem('rajput_security_advance_entries') || '[]');
 let editingAdvanceId = null;
@@ -1974,6 +1975,9 @@ function openCollectionTab(sectionId, button) {
 
   const targetSec = $(targetId);
   if (targetSec) targetSec.classList.remove('hidden');
+  if (targetId === 'milkCollection') {
+  renderMilkEntries();
+}
   if (targetId === 'collectionSummary') {
     const d = $('csDate'); if (d && !d.value) d.value = $('milkDate')?.value || new Date().toISOString().slice(0,10);
     renderCollectionSummary();
@@ -3134,7 +3138,7 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   }
 
   const milkEntry = {
-    id: Date.now().toString(),
+    id: editingMilkEntryId || Date.now().toString(),
     code,
     name: c ? c.name : '',
     date: entryDate,
@@ -3147,7 +3151,19 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
     amount: qty * rate
   };
 
+  if (editingMilkEntryId) {
+  const editIndex = entries.findIndex(
+    e => String(e.id) === String(editingMilkEntryId)
+  );
+
+  if (editIndex !== -1) {
+    entries[editIndex] = milkEntry;
+  } else {
+    entries.push(milkEntry);
+  }
+} else {
   entries.push(milkEntry);
+}
   persist();
   // Keep the selected date; after Morning save, move directly to Evening.
   resetMilkForm(true, entryShift === 'Morning' ? 'Evening' : 'Evening');
@@ -3342,15 +3358,15 @@ function printMilkEntry(id) {
     window.print();
   };
 }
-
-
 function editMilkEntry(id) {
-  const e = entries.find(x => x.id === id);
+  const e = entries.find(x => String(x.id) === String(id));
   if (!e) return;
-  
+
+  editingMilkEntryId = String(e.id);
+
   $('milkDate').value = e.date;
   setMilkShift(e.shift || 'Morning');
-  
+
   const customerSearch = $('milkCustomerSearch');
   if (customerSearch) customerSearch.value = '';
 
@@ -3371,11 +3387,6 @@ function editMilkEntry(id) {
   if ($('milkRate')) $('milkRate').value = e.rate;
   if ($('milkTotal')) $('milkTotal').value = e.amount;
 
-  entries = entries.filter(x => x.id !== id);
-  persist();
-  renderMilkEntries();
-  dashboard();
-  
   openCollectionTab('milkCollection');
   showToast('Entry edit ke liye load ho gayi hai!');
 }
