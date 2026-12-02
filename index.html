@@ -2774,7 +2774,7 @@ if (onlyFatPanel) onlyFatPanel.style.display = isOnlyFat ? '' : 'none';
 
 function closeRateEditor() {
   renderRateSlots();
-  show('rateSettings');
+  showReplaceHistory('rateSettings');
 }
 
 
@@ -2862,7 +2862,7 @@ function saveRateSlot() {
   
   showToast('Rate slot successfully save ho gaya!');
   renderRateSlots();
-  show('rateSettings');
+  showReplaceHistory('rateSettings');
   calculateMilkRates();
 }
 
@@ -3175,7 +3175,7 @@ function renderMilkEntries() {
     <div class="saved-milk-entry" style="padding:10px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0;flex:1">
         <strong>${escapeHtml(e.name || '')} - ${escapeHtml(e.shift || '')}</strong>
-        <p style="margin:3px 0;font-size:12px;color:#666">${escapeHtml(e.date || '')} | L: ${escapeHtml(e.qty)} | Fat: ${escapeHtml(e.fat)} | Rate: ₹${escapeHtml(e.rate)}</p>
+        <p style="margin:3px 0;font-size:12px;color:#666">${escapeHtml(e.date || '')} | L: ${escapeHtml(e.qty)} | Fat: ${formatFat(e.fat)} | Rate: ₹${escapeHtml(e.rate)}</p>
         <strong>₹${Number(e.amount || 0).toFixed(2)}</strong>
       </div>
       <div class="saved-milk-actions" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
@@ -3206,7 +3206,7 @@ function openMilkSms(id) {
   if (!entry) return;
   const phone = getMilkEntryCustomerPhone(entry).replace(/[^0-9+]/g, '');
   if (!phone) return alert('Is customer ka mobile number saved nahi hai.');
-  const body = `Milk entry ${entry.date || ''} ${entry.shift || ''}: ${entry.qty || 0} L, Fat ${entry.fat || 0}, Amount ₹${Number(entry.amount || 0).toFixed(2)}`;
+  const body = `Milk entry ${entry.date || ''} ${entry.shift || ''}: ${entry.qty || 0} L,  Fat ${formatFat(entry.fat)}, Amount ₹${Number(entry.amount || 0).toFixed(2)}`;
   location.href = `sms:${phone}?body=${encodeURIComponent(body)}`;
 }
 function openMilkWhatsApp(id) {
@@ -3223,7 +3223,7 @@ Rajput Dairy Milk Entry:
 Date: ${entry.date || ''}
 Shift: ${entry.shift || ''}
 Milk: ${entry.qty || 0} Liter
-Fat: ${entry.fat || 0}
+Fat: ${formatFat(entry.fat)}
 CLR: ${entry.clr || 0}
 SNF: ${entry.snf || 0}
 Rate: ₹${Number(entry.rate || 0).toFixed(2)}
@@ -3309,7 +3309,7 @@ function printMilkEntry(id) {
       <tr><td>Customer</td><td>${escapeHtml(e.name || '')} (${escapeHtml(e.code || '')})</td></tr>
       <tr><td>Date / Shift</td><td>${escapeHtml(e.date || '')} / ${escapeHtml(e.shift || '')}</td></tr>
       <tr><td>Milk</td><td>${escapeHtml(e.qty)}</td></tr>
-      <tr><td>Fat</td><td>${escapeHtml(e.fat)}</td></tr>
+      <tr><td>Fat</td><td>${formatFat(e.fat)}</td></tr>
       <tr><td>CLR</td><td>${escapeHtml(e.clr)}</td></tr>
       <tr><td>SNF</td><td>${escapeHtml(e.snf)}</td></tr>
       <tr><td>Rate</td><td>₹${Number(e.rate || 0).toFixed(2)}</td></tr>
@@ -3660,7 +3660,7 @@ function makeBill(options = null) {
       html += `<tr>
         <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(e.date)} (${e.shift})</td>
         <td style="border:1px solid #ccc; padding:5px;">${e.qty}</td>
-        <td style="border:1px solid #ccc; padding:5px;">${e.fat}</td>
+        <td style="border:1px solid #ccc; padding:5px;">${formatFat(e.fat)}
         <td style="border:1px solid #ccc; padding:5px;">${e.clr || '-'}</td>
         <td style="border:1px solid #ccc; padding:5px;">${e.rate}</td>
         <td style="border:1px solid #ccc; padding:5px;">₹${e.amount.toFixed(2)}</td>
@@ -3867,7 +3867,7 @@ function makeReport() {
   const customerHeading=scope==='Dairy'?'All Customers':`${escapeHtml(customer?.name||'')} (${escapeHtml(customer?.code||customerCode)})`;
   let html=`<div id="reportPrintArea" class="report-output" style="padding:10px;font-family:Arial,sans-serif;font-size:11px;line-height:1.3;width:100%;box-sizing:border-box"><h2>${escapeHtml(dairyName)} — Dairy Report</h2><p><strong>Date:</strong> ${escapeHtml(from)} – ${escapeHtml(to)}</p><p><strong>Report:</strong> ${customerHeading}</p>`;
   if(selectedSections.includes('bill'))html+=`<h3>Bill</h3><p>Total Milk: <strong>${totalMilk.toFixed(2)} L</strong></p><p>Milk Amount: <strong>₹${milkAmount.toFixed(2)}</strong></p><p>Advance Paid: <strong>₹${advancePaid.toFixed(2)}</strong></p><p>Advance Received: <strong>₹${advanceReceived.toFixed(2)}</strong></p><p>Security Advance Given: <strong>₹${securityGiven.toFixed(2)}</strong></p><p>Security Deducted: <strong>₹${securityDeducted.toFixed(2)}</strong></p><p>Net Payable: <strong>₹${netPayable.toFixed(2)}</strong></p>`;
-  if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Shift</th><th>Liter</th><th>Fat</th><th>CLR</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr><td>${escapeHtml(e.date||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.shift||'')}</td><td>${Number(e.qty||0).toFixed(2)}</td><td>${Number(e.fat||0).toFixed(2)}</td><td>${Number(e.clr||0).toFixed(2)}</td><td>₹${Number(e.rate||0).toFixed(2)}</td><td>₹${Number(e.amount||0).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="8">No milk records in this date range.</td></tr>'}</tbody></table>`;
+  if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Shift</th><th>Liter</th><th>Fat</th><th>CLR</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr><td>${escapeHtml(e.date||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.shift||'')}</td><td>${Number(e.qty||0).toFixed(2)}</td><td>${Number(e.fat||0).toFixed(1)}</td><td>${Number(e.clr||0).toFixed(2)}</td><td>₹${Number(e.rate||0).toFixed(2)}</td><td>₹${Number(e.amount||0).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="8">No milk records in this date range.</td></tr>'}</tbody></table>`;
   if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${escapeHtml(a.type||'')}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No advance records in this date range.</td></tr>'}</tbody></table>`;
   html+='</div><div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button><button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button><button type="button" class="secondary" onclick="printReport()">🖨 Print</button></div>';
   $('reportResult').innerHTML=html;
