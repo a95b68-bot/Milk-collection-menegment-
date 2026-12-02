@@ -615,6 +615,58 @@ header .top{min-height:72px}
 header .top .brand{white-space:normal!important;line-height:1.15}
 @media(max-width:360px){.cs-total-card span{font-size:7px}.cs-total-card strong{font-size:9px}.cs-table th,.cs-table td{font-size:8px}}
 
+/* Rate Chart - Liter App Style */
+#rateChartTable > div {
+  overflow: auto !important;
+  max-height: 420px !important;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+#rateChartTable table {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  min-width: max-content !important;
+}
+
+#rateChartTable thead th {
+  position: sticky !important;
+  top: 0;
+  z-index: 5;
+  background: #4caf50 !important;
+  color: #fff !important;
+}
+
+#rateChartTable thead th:first-child {
+  left: 0;
+  z-index: 8;
+  min-width: 70px;
+}
+
+#rateChartTable tbody th:first-child {
+  position: sticky !important;
+  left: 0;
+  z-index: 3;
+  min-width: 70px;
+}
+
+#rateChartTable tbody tr:nth-child(odd) td,
+#rateChartTable tbody tr:nth-child(odd) th {
+  background: #f1f1f1 !important;
+}
+
+#rateChartTable tbody tr:nth-child(even) td,
+#rateChartTable tbody tr:nth-child(even) th {
+  background: #d0d0d0 !important;
+}
+
+#rateChartTable tbody td,
+#rateChartTable tbody th {
+  border: 1px solid #ccc;
+  padding: 9px 7px !important;
+  white-space: nowrap;
+}
+
 </style>
 </head>
 <body>
