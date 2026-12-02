@@ -3166,6 +3166,8 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   entries.push(milkEntry);
 }
   persist();
+  editingMilkEntryId = null;
+  
   // Keep the selected date; after Morning save, move directly to Evening.
   resetMilkForm(true, entryShift === 'Morning' ? 'Evening' : 'Evening');
   dashboard();
