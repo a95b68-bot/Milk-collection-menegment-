@@ -2884,9 +2884,22 @@ function renderRateChartTable() {
   const chartType = selectedRateChart || localStorage.getItem('rajput_rate_chart') || 'Only Fat';
   const chartMode = $('rateChartType') ? $('rateChartType').value : 'Formula';
 
-  const targetRate = getCurrentRateConfig(currentRateTargetCustomer ? customers.find(c => c.code === currentRateTargetCustomer) : null);
+    const targetCustomer = currentRateTargetCustomer
+    ? customers.find(c => c.code === currentRateTargetCustomer)
+    : null;
 
-  const baseRate = parseFloat(localStorage.getItem('rajput_default_rate')) || 60;
+  const targetRate = getCurrentRateConfig(targetCustomer);
+
+  const onlyFatRate = Number(
+    targetCustomer?.rateSettings?.onlyFatRate ??
+    localStorage.getItem('rajput_only_fat_rate') ?? 0
+  );
+
+  const onlyFatRatioBottom = Number(
+    targetCustomer?.rateSettings?.onlyFatRatioBottom ??
+    localStorage.getItem('rajput_only_fat_ratio_bottom') ?? 6.5
+  );
+
   const fatRatePerKg = parseFloat(targetRate.fatRate) || 544.61;
   const snfRatePerKg = parseFloat(targetRate.snfRate) || 277.76;
   const values = chartType === 'Fat/CLR'
@@ -2921,7 +2934,7 @@ function renderRateChartTable() {
     columns.forEach(value => {
       let rate;
       if (chartType === 'Only Fat') {
-        rate = (fat * baseRate) / 6.5;
+        
       } else {
         const snf = chartType === 'Fat/SNF'
           ? value
