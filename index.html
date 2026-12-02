@@ -2811,7 +2811,7 @@ function saveRateSlot() {
     }
 
     showToast('Only Fat Rate Saved!');
-    show('rateSettings');
+    showReplaceHistory('rateSettings');
     calculateMilkRates();
     return;
   }
@@ -2934,7 +2934,9 @@ function renderRateChartTable() {
     columns.forEach(value => {
       let rate;
       if (chartType === 'Only Fat') {
-        
+                rate = fat > 0 && onlyFatRatioBottom > 0
+          ? (fat / onlyFatRatioBottom) * (onlyFatRate / 100)
+          : 0;
       } else {
         const snf = chartType === 'Fat/SNF'
           ? value
