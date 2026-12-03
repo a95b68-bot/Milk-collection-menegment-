@@ -3734,8 +3734,6 @@ function makeBill(options = null) {
 
   const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy';
 
-  const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy';
-
   // Security ka alag record: purana bill calculation nahi badlega
   const custSecurity = leaderPreview ? [] :
     securityAdvanceEntries.filter(a => String(a.code) === String(code));
