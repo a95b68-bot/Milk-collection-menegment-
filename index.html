@@ -871,9 +871,16 @@ header .top .brand{white-space:normal!important;line-height:1.15}
           <option>Evening</option>
         </select>
         <label>Search Customer by Name / Code</label>
-        <input id="milkCustomerSearch" type="search" placeholder="Naam ke kuch akshar ya code likhein..." oninput="filterMilkCustomerOptions()" autocomplete="off">
-        <label>Customer / Code</label>
-        <select id="milkCustomer" onchange="calculateMilkRates()"></select>
+<input id="milkCustomerSearch" type="search"
+  placeholder="Naam ke kuch akshar ya code likhein..."
+  oninput="filterMilkCustomerOptions()"
+  autocomplete="off">
+
+<div id="milkCustomerSuggestions"
+  style="display:none;background:white;border:1px solid #ddd;border-radius:8px;max-height:220px;overflow-y:auto;margin-top:4px;">
+</div>
+
+<select id="milkCustomer" onchange="calculateMilkRates()" style="display:none"></select>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
           <div>
             <label>Liter</label>
@@ -2371,36 +2378,72 @@ function editCustomer(code) {
 
 }
 
+
 function filterMilkCustomerOptions() {
-  const search = String($('milkCustomerSearch')?.value || '').trim().toLocaleLowerCase();
+  const search = String($('milkCustomerSearch')?.value || '')
+    .trim().toLocaleLowerCase();
+
   const select = $('milkCustomer');
-  if (!select) return;
-  
+  const suggestions = $('milkCustomerSuggestions');
+
+  if (!select || !suggestions) return;
+
   if (!search) {
-    select.selectedIndex = -1;
+    suggestions.style.display = 'none';
+    suggestions.innerHTML = '';
+    select.value = '';
     calculateMilkRates();
     return;
   }
 
-  const previous = select.value;
   const matches = customers.filter(c =>
-    `${c.name || ''} ${c.code || ''}`.toLocaleLowerCase().includes(search)
+    `${c.name || ''} ${c.code || ''}`
+      .toLocaleLowerCase().includes(search)
   );
-  
-  select.innerHTML =
-    '<option value="">-- Select Customer --</option>' +
-    matches.map(c =>
-      `<option value="${escapeAttr(c.code)}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`
-    ).join('');
 
-  if (matches.some(c => String(c.code) === String(previous))) {
-    select.value = previous;
-  } else {
+  select.innerHTML = matches.map(c =>
+    `<option value="${escapeAttr(c.code)}">${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`
+  ).join('');
+
+  if (!matches.length) {
+    suggestions.innerHTML =
+      '<div style="padding:12px;color:#777">Customer nahi mila</div>';
+    suggestions.style.display = 'block';
     select.value = '';
+    calculateMilkRates();
+    return;
   }
+
+  suggestions.innerHTML = matches.map(c =>
+    `<button type="button"
+      onclick="selectMilkCustomer('${escapeAttr(c.code)}')"
+      style="display:block;width:100%;padding:14px;text-align:left;border:0;border-bottom:1px solid #eee;background:white;font-size:16px;">
+      ${escapeHtml(c.name)} (${escapeHtml(c.code)})
+    </button>`
+  ).join('');
+
+  suggestions.style.display = 'block';
+  select.value = '';
+  calculateMilkRates();
+}
+
+function selectMilkCustomer(code) {
+  const customer = customers.find(c =>
+    String(c.code) === String(code)
+  );
+
+  if (!customer) return;
+
+  $('milkCustomer').value = String(customer.code);
+  $('milkCustomerSearch').value =
+    `${customer.name} (${customer.code})`;
+
+  $('milkCustomerSuggestions').style.display = 'none';
+  $('milkCustomerSuggestions').innerHTML = '';
 
   calculateMilkRates();
 }
+
 
 function updateCustomerOptions() {
   refreshAdvanceCustomerOptions();
