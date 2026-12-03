@@ -3734,6 +3734,235 @@ function makeBill(options = null) {
 
   const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy';
 
+  const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy';
+
+  // Security ka alag record: purana bill calculation nahi badlega
+  const custSecurity = leaderPreview ? [] :
+    securityAdvanceEntries.filter(a => String(a.code) === String(code));
+
+  const periodSecurity = custSecurity.filter(a =>
+    a.date >= from && a.date <= to
+  );
+
+  const securityGiven = periodSecurity
+    .filter(a => a.type === 'Give')
+    .reduce((s, a) => s + Number(a.amount || 0), 0);
+
+  const securityBalance = custSecurity
+    .reduce((s, a) => s + (a.type === 'Give'
+      ? Number(a.amount || 0)
+      : a.type === 'Deduct' ? -Number(a.amount || 0) : 0), 0);
+
+  // Date ke hisab se Morning aur Evening ko ek row mein dikhana
+  const dailyRows = {};
+  rows.forEach(e => {
+    const date = String(e.date || '');
+    if (!dailyRows[date]) {
+      dailyRows[date] = { Morning: [], Evening: [] };
+    }
+    const shift = e.shift === 'Evening' ? 'Evening' : 'Morning';
+    dailyRows[date][shift].push(e);
+  });
+
+  const money = value => '₹' + Number(value || 0).toFixed(2);
+
+  const shiftCells = list => {
+    if (!list.length) return '<td colspan="5" style="border:1px solid #999;padding:4px;">-</td>';
+
+    const qty = list.reduce((s, e) => s + Number(e.qty || 0), 0);
+    const weighted = key => qty
+      ? list.reduce((s, e) => s + Number(e[key] || 0) * Number(e.qty || 0), 0) / qty
+      : 0;
+    const amount = list.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+    return `
+      <td style="border:1px solid #999;padding:4px;">${qty.toFixed(2)}</td>
+      <td style="border:1px solid #999;padding:4px;">${qty ? formatFat(weighted('fat')) : '-'}</td>
+      <td style="border:1px solid #999;padding:4px;">${qty ? weighted('clr').toFixed(1) : '-'}</td>
+      <td style="border:1px solid #999;padding:4px;">${qty ? weighted('rate').toFixed(2) : '-'}</td>
+      <td style="border:1px solid #999;padding:4px;">${money(amount)}</td>`;
+  };
+
+  const boxStyle = 'border:1px solid #777;border-radius:5px;margin:10px 0 14px;overflow:hidden;';
+  const tableStyle = 'width:100%;border-collapse:collapse;text-align:center;font-size:10px;';
+  const thStyle = 'border:1px solid #999;padding:5px;background:#eeeeee;font-weight:bold;';
+  const tdStyle = 'border:1px solid #999;padding:5px;';
+
+  let html = `
+  <div id="billPrintArea" style="background:#fff;padding:10px;width:100%;box-sizing:border-box;color:#000;font-family:Arial,sans-serif;">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #333;padding-bottom:9px;margin-bottom:10px;">
+      <div>
+        <h2 style="margin:0;font-size:20px;color:#13864c;">${escapeHtml(dairyName)}</h2>
+        <div style="font-size:11px;margin-top:4px;">Customer Milk Bill</div>
+      </div>
+      <div style="text-align:right;font-size:11px;">
+        <strong>Bill Period</strong><br>
+        ${escapeHtml(from)} to ${escapeHtml(to)}
+      </div>
+    </div>
+
+    <div style="border:1px solid #777;padding:8px;margin-bottom:10px;">
+      <strong>Customer:</strong> ${escapeHtml(c ? c.name : 'Customer')}
+      <span style="float:right;"><strong>Code:</strong> ${escapeHtml(code)}</span>
+    </div>
+
+    <h4 style="margin:8px 0 5px;">Customer Bill Summary</h4>
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead><tr>
+          <th style="${thStyle}">Milk Amount</th>
+          <th style="${thStyle}">Advance Paid</th>
+          <th style="${thStyle}">Advance Received</th>
+          <th style="${thStyle}">Security Deducted</th>
+          <th style="${thStyle}">Previous Balance</th>
+          <th style="${thStyle}">Current Period</th>
+          <th style="${thStyle}">Closing Balance</th>
+        </tr></thead>
+        <tbody><tr>
+          <td style="${tdStyle}">${money(totalA)}</td>
+          <td style="${tdStyle}">${money(totalAdvancePaid)}</td>
+          <td style="${tdStyle}">${money(totalAdvanceReceived)}</td>
+          <td style="${tdStyle}">${money(totalSecurityDeducted)}</td>
+          <td style="${tdStyle}">${money(previousBalance)}</td>
+          <td style="${tdStyle}">${money(currentPeriodBalance)}</td>
+          <td style="${tdStyle};font-weight:bold;">${balanceLabel(netPayable)}</td>
+        </tr></tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:8px 0 5px;">Milk Detail</h4>
+    <p style="font-size:11px;margin:4px 0 8px;">
+      Total Milk: <strong>${totalQ.toFixed(2)} L</strong>
+      &nbsp; | &nbsp; Total Amount: <strong>${money(totalA)}</strong>
+    </p>
+
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead>
+          <tr>
+            <th rowspan="2" style="${thStyle}">Date</th>
+            <th colspan="5" style="${thStyle}">Morning</th>
+            <th colspan="5" style="${thStyle}">Evening</th>
+            <th rowspan="2" style="${thStyle}">Total ₹</th>
+          </tr>
+          <tr>
+            <th style="${thStyle}">Liter</th><th style="${thStyle}">Fat</th>
+            <th style="${thStyle}">CLR</th><th style="${thStyle}">Rate</th>
+            <th style="${thStyle}">Amount</th>
+            <th style="${thStyle}">Liter</th><th style="${thStyle}">Fat</th>
+            <th style="${thStyle}">CLR</th><th style="${thStyle}">Rate</th>
+            <th style="${thStyle}">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${Object.keys(dailyRows).sort().map(date => {
+            const day = dailyRows[date];
+            const dayTotal = [...day.Morning, ...day.Evening]
+              .reduce((s, e) => s + Number(e.amount || 0), 0);
+            return `<tr>
+              <td style="${tdStyle}">${escapeHtml(date)}</td>
+              ${shiftCells(day.Morning)}
+              ${shiftCells(day.Evening)}
+              <td style="${tdStyle};font-weight:bold;">${money(dayTotal)}</td>
+            </tr>`;
+          }).join('') || `<tr><td colspan="12" style="${tdStyle}">No milk entries found.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:8px 0 5px;">Advance Paid</h4>
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead><tr>
+          <th style="${thStyle}">Date</th>
+          <th style="${thStyle}">Amount</th>
+          <th style="${thStyle}">Remark</th>
+        </tr></thead>
+        <tbody>
+          ${custAdvances.filter(a => a.type === 'Pay').map(a => `
+            <tr>
+              <td style="${tdStyle}">${escapeHtml(a.date)}</td>
+              <td style="${tdStyle}">${money(a.amount)}</td>
+              <td style="${tdStyle}">${escapeHtml(a.remark || '-')}</td>
+            </tr>`).join('') ||
+            `<tr><td colspan="3" style="${tdStyle}">No advance paid entries.</td></tr>`}
+          <tr>
+            <td style="${tdStyle};font-weight:bold;">Total</td>
+            <td colspan="2" style="${tdStyle};font-weight:bold;">${money(totalAdvancePaid)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:8px 0 5px;">Advance Received</h4>
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead><tr>
+          <th style="${thStyle}">Date</th>
+          <th style="${thStyle}">Amount</th>
+          <th style="${thStyle}">Remark</th>
+        </tr></thead>
+        <tbody>
+          ${custAdvances.filter(a => a.type === 'Receive').map(a => `
+            <tr>
+              <td style="${tdStyle}">${escapeHtml(a.date)}</td>
+              <td style="${tdStyle}">${money(a.amount)}</td>
+              <td style="${tdStyle}">${escapeHtml(a.remark || '-')}</td>
+            </tr>`).join('') ||
+            `<tr><td colspan="3" style="${tdStyle}">No advance received entries.</td></tr>`}
+          <tr>
+            <td style="${tdStyle};font-weight:bold;">Total</td>
+            <td colspan="2" style="${tdStyle};font-weight:bold;">${money(totalAdvanceReceived)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:8px 0 5px;">Security Advance</h4>
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead><tr>
+          <th style="${thStyle}">Security Given</th>
+          <th style="${thStyle}">Security Deducted</th>
+          <th style="${thStyle}">Security Balance</th>
+        </tr></thead>
+        <tbody><tr>
+          <td style="${tdStyle}">${money(securityGiven)}</td>
+          <td style="${tdStyle}">${money(totalSecurityDeducted)}</td>
+          <td style="${tdStyle};font-weight:bold;">${money(securityBalance)}</td>
+        </tr></tbody>
+      </table>
+    </div>
+
+    <div style="${boxStyle}">
+      <table style="${tableStyle}">
+        <thead><tr>
+          <th style="${thStyle}">Security Date</th>
+          <th style="${thStyle}">Type</th>
+          <th style="${thStyle}">Amount</th>
+          <th style="${thStyle}">Remark</th>
+        </tr></thead>
+        <tbody>
+          ${periodSecurity.map(a => `
+            <tr>
+              <td style="${tdStyle}">${escapeHtml(a.date)}</td>
+              <td style="${tdStyle}">${a.type === 'Give' ? 'Given' : 'Deducted'}</td>
+              <td style="${tdStyle}">${money(a.amount)}</td>
+              <td style="${tdStyle}">${escapeHtml(a.remark || '-')}</td>
+            </tr>`).join('') ||
+            `<tr><td colspan="4" style="${tdStyle}">No security entries in this period.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;margin-top:12px;">
+    <button type="button" onclick="downloadCustomBillPDF()" style="flex:1;background:#198754;color:white;padding:12px;border:0;border-radius:8px;font-weight:bold;">📥 Download PDF</button>
+    <button type="button" onclick="shareCustomBillPDF()" style="flex:1;background:#0d6efd;color:white;padding:12px;border:0;border-radius:8px;font-weight:bold;">↗ Share PDF</button>
+    <button type="button" onclick="printCustomBill()" style="flex:1;background:#17a2b8;color:white;padding:12px;border:0;border-radius:8px;font-weight:bold;">🖨️ Print Bill</button>
+  </div>`;
+
   let html = `<div id="billPrintArea" style="background:#fff; padding:10px; width:100%; box-sizing:border-box; color:#000; font-family:Arial, sans-serif;">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:15px;">
       <div>
@@ -4002,13 +4231,246 @@ function makeReport() {
   const netPayable=milkAmount-advancePaid+advanceReceived-securityDeducted;
   const selectedSections=Array.from(document.querySelectorAll('input[name="reportSection"]:checked')).map(x=>x.value);
   if(!selectedSections.length){alert('Kam se kam ek report section select karein.');return;}
-  const dairyName=localStorage.getItem('rajput_dairy_name')||'Rajput Dairy Milk';
-  const customerHeading=scope==='Dairy'?'All Customers':`${escapeHtml(customer?.name||'')} (${escapeHtml(customer?.code||customerCode)})`;
-  let html=`<div id="reportPrintArea" class="report-output" style="padding:10px;font-family:Arial,sans-serif;font-size:11px;line-height:1.3;width:100%;box-sizing:border-box"><h2>${escapeHtml(dairyName)} — Dairy Report</h2><p><strong>Date:</strong> ${escapeHtml(from)} – ${escapeHtml(to)}</p><p><strong>Report:</strong> ${customerHeading}</p>`;
-  if(selectedSections.includes('bill'))html+=`<h3>Bill</h3><p>Total Milk: <strong>${totalMilk.toFixed(2)} L</strong></p><p>Milk Amount: <strong>₹${milkAmount.toFixed(2)}</strong></p><p>Advance Paid: <strong>₹${advancePaid.toFixed(2)}</strong></p><p>Advance Received: <strong>₹${advanceReceived.toFixed(2)}</strong></p><p>Security Advance Given: <strong>₹${securityGiven.toFixed(2)}</strong></p><p>Security Deducted: <strong>₹${securityDeducted.toFixed(2)}</strong></p><p>Net Payable: <strong>₹${netPayable.toFixed(2)}</strong></p>`;
-  if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Shift</th><th>Liter</th><th>Fat</th><th>CLR</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr><td>${escapeHtml(e.date||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.shift||'')}</td><td>${Number(e.qty||0).toFixed(2)}</td><td>${Number(e.fat||0).toFixed(1)}</td><td>${Number(e.clr||0).toFixed(2)}</td><td>₹${Number(e.rate||0).toFixed(2)}</td><td>₹${Number(e.amount||0).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="8">No milk records in this date range.</td></tr>'}</tbody></table>`;
-  if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${escapeHtml(a.type||'')}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No advance records in this date range.</td></tr>'}</tbody></table>`;
-  html+='</div><div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button><button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button><button type="button" class="secondary" onclick="printReport()">🖨 Print</button></div>';
+  
+  const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy Milk';
+  const customerHeading = scope === 'Dairy'
+    ? 'All Customers'
+    : `${escapeHtml(customer?.name || '')} (${escapeHtml(customer?.code || customerCode)})`;
+
+  const fmt = value => Number(value || 0).toFixed(2);
+  const rupee = value => `₹${fmt(value)}`;
+
+  const boxStyle = 'border:1px solid #555;padding:8px;margin:8px 0;box-sizing:border-box;';
+  const headingStyle = 'background:#eeeeee;border:1px solid #555;padding:7px;margin:10px 0 0;font-size:13px;';
+  const tableStyle = 'width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin:0 0 10px;';
+  const thStyle = 'border:1px solid #555;padding:5px 3px;background:#eeeeee;text-align:center;overflow-wrap:anywhere;';
+  const tdStyle = 'border:1px solid #777;padding:5px 3px;text-align:center;overflow-wrap:anywhere;';
+
+  const cell = (entry, key) => entry
+    ? `<td style="${tdStyle}">${key === 'amount' || key === 'rate' ? rupee(entry[key]) : fmt(entry[key])}</td>`
+    : `<td colspan="5" style="${tdStyle}">—</td>`;
+
+  let html = `
+    <div id="reportPrintArea" class="report-output"
+      style="padding:12px;font-family:Arial,sans-serif;font-size:11px;line-height:1.3;width:100%;box-sizing:border-box;background:#fff;color:#111;border:2px solid #222;">
+
+      <div style="text-align:center;border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:10px;">
+        <h2 style="margin:0 0 5px;">${escapeHtml(dairyName)}</h2>
+        <h3 style="margin:0;">DAIRY REPORT</h3>
+        <p style="margin:5px 0 0;"><strong>Date:</strong> ${escapeHtml(from)} – ${escapeHtml(to)}</p>
+        <p style="margin:4px 0 0;"><strong>Report:</strong> ${customerHeading}</p>
+      </div>
+  `;
+
+  if (selectedSections.includes('bill')) {
+    html += `
+      <h3 style="${headingStyle}">Report Summary</h3>
+      <table style="${tableStyle}">
+        <tr>
+          <th style="${thStyle}">Total Milk</th>
+          <th style="${thStyle}">Milk Amount</th>
+          <th style="${thStyle}">Advance Paid</th>
+          <th style="${thStyle}">Advance Received</th>
+        </tr>
+        <tr>
+          <td style="${tdStyle}">${fmt(totalMilk)} L</td>
+          <td style="${tdStyle}">${rupee(milkAmount)}</td>
+          <td style="${tdStyle}">${rupee(advancePaid)}</td>
+          <td style="${tdStyle}">${rupee(advanceReceived)}</td>
+        </tr>
+        <tr>
+          <th style="${thStyle}">Security Given</th>
+          <th style="${thStyle}">Security Deducted</th>
+          <th style="${thStyle}">Security Period Balance</th>
+          <th style="${thStyle}">Net Payable</th>
+        </tr>
+        <tr>
+          <td style="${tdStyle}">${rupee(securityGiven)}</td>
+          <td style="${tdStyle}">${rupee(securityDeducted)}</td>
+          <td style="${tdStyle}">${rupee(securityGiven - securityDeducted)}</td>
+          <td style="${tdStyle}"><strong>${rupee(netPayable)}</strong></td>
+        </tr>
+      </table>
+    `;
+  }
+
+  if (selectedSections.includes('milk')) {
+    const groups = new Map();
+
+    reportEntries.forEach(entry => {
+      const key = `${entry.date || ''}__${entry.code || ''}`;
+      if (!groups.has(key)) {
+        groups.set(key, { date: entry.date || '', name: entry.name || '', code: entry.code || '', morning: [], evening: [] });
+      }
+      const group = groups.get(key);
+      if ((entry.shift || 'Morning') === 'Evening') group.evening.push(entry);
+      else group.morning.push(entry);
+    });
+
+    const weighted = list => {
+      const qty = list.reduce((sum, e) => sum + Number(e.qty || 0), 0);
+      const result = {};
+      ['fat', 'clr', 'rate'].forEach(key => {
+        result[key] = qty
+          ? list.reduce((sum, e) => sum + Number(e[key] || 0) * Number(e.qty || 0), 0) / qty
+          : 0;
+      });
+      result.qty = qty;
+      result.amount = list.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      return result;
+    };
+
+    html += `
+      <h3 style="${headingStyle}">Milk Collection Detail</h3>
+      <table style="${tableStyle}">
+        <thead>
+          <tr>
+            <th rowspan="2" style="${thStyle}">Date</th>
+            <th rowspan="2" style="${thStyle}">Customer</th>
+            <th colspan="5" style="${thStyle}">Morning</th>
+            <th colspan="5" style="${thStyle}">Evening</th>
+            <th rowspan="2" style="${thStyle}">Total ₹</th>
+          </tr>
+          <tr>
+            <th style="${thStyle}">Liter</th><th style="${thStyle}">Fat</th>
+            <th style="${thStyle}">CLR</th><th style="${thStyle}">Rate</th>
+            <th style="${thStyle}">Amount</th>
+            <th style="${thStyle}">Liter</th><th style="${thStyle}">Fat</th>
+            <th style="${thStyle}">CLR</th><th style="${thStyle}">Rate</th>
+            <th style="${thStyle}">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    if (!groups.size) {
+      html += `<tr><td colspan="13" style="${tdStyle}">No milk records in this date range.</td></tr>`;
+    } else {
+      groups.forEach(group => {
+        const morning = group.morning.length ? weighted(group.morning) : null;
+        const evening = group.evening.length ? weighted(group.evening) : null;
+        const dayAmount = (morning?.amount || 0) + (evening?.amount || 0);
+
+        html += `
+          <tr>
+            <td style="${tdStyle}">${escapeHtml(group.date)}</td>
+            <td style="${tdStyle}">${escapeHtml(group.name)} (${escapeHtml(group.code)})</td>
+            ${cell(morning, 'qty')}
+            ${morning ? `<td style="${tdStyle}">${fmt(morning.fat)}</td><td style="${tdStyle}">${fmt(morning.clr)}</td><td style="${tdStyle}">${rupee(morning.rate)}</td><td style="${tdStyle}">${rupee(morning.amount)}</td>` : `<td colspan="5" style="${tdStyle}">—</td>`}
+            ${evening ? `<td style="${tdStyle}">${fmt(evening.qty)}</td><td style="${tdStyle}">${fmt(evening.fat)}</td><td style="${tdStyle}">${fmt(evening.clr)}</td><td style="${tdStyle}">${rupee(evening.rate)}</td><td style="${tdStyle}">${rupee(evening.amount)}</td>` : `<td colspan="5" style="${tdStyle}">—</td>`}
+            <td style="${tdStyle}">${rupee(dayAmount)}</td>
+          </tr>
+        `;
+      });
+    }
+
+    const morningRows = reportEntries.filter(e => (e.shift || 'Morning') === 'Morning');
+    const eveningRows = reportEntries.filter(e => e.shift === 'Evening');
+    const morningMilk = morningRows.reduce((sum, e) => sum + Number(e.qty || 0), 0);
+    const eveningMilk = eveningRows.reduce((sum, e) => sum + Number(e.qty || 0), 0);
+    const morningAmount = morningRows.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const eveningAmount = eveningRows.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+    html += `
+        <tr>
+          <th colspan="2" style="${thStyle}">Total</th>
+          <th colspan="5" style="${thStyle}">Morning: ${fmt(morningMilk)} L / ${rupee(morningAmount)}</th>
+          <th colspan="5" style="${thStyle}">Evening: ${fmt(eveningMilk)} L / ${rupee(eveningAmount)}</th>
+          <th style="${thStyle}">${rupee(milkAmount)}</th>
+        </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  if (selectedSections.includes('payment') || selectedSections.includes('advance')) {
+    for (const [type, title, total] of [
+      ['Pay', 'Advance Paid', advancePaid],
+      ['Receive', 'Advance Received', advanceReceived]
+    ]) {
+      const list = reportAdvances.filter(a => a.type === type);
+
+      html += `
+        <h3 style="${headingStyle}">${title}</h3>
+        <table style="${tableStyle}">
+          <tr>
+            <th style="${thStyle}">Date</th>
+            <th style="${thStyle}">Customer</th>
+            <th style="${thStyle}">Amount</th>
+            <th style="${thStyle}">Remark</th>
+          </tr>
+      `;
+
+      if (!list.length) {
+        html += `<tr><td colspan="4" style="${tdStyle}">No records in this date range.</td></tr>`;
+      } else {
+        list.forEach(a => {
+          html += `
+            <tr>
+              <td style="${tdStyle}">${escapeHtml(a.date || '')}</td>
+              <td style="${tdStyle}">${escapeHtml(a.name || '')} (${escapeHtml(a.code || '')})</td>
+              <td style="${tdStyle}">${rupee(a.amount)}</td>
+              <td style="${tdStyle}">${escapeHtml(a.remark || '-')}</td>
+            </tr>
+          `;
+        });
+      }
+
+      html += `
+          <tr>
+            <th style="${thStyle}">Total</th>
+            <th style="${thStyle}"></th>
+            <th style="${thStyle}">${rupee(total)}</th>
+            <th style="${thStyle}"></th>
+          </tr>
+        </table>
+      `;
+    }
+  }
+
+  if (selectedSections.includes('bill')) {
+    html += `
+      <h3 style="${headingStyle}">Security Advance History</h3>
+      <table style="${tableStyle}">
+        <tr>
+          <th style="${thStyle}">Date</th>
+          <th style="${thStyle}">Customer</th>
+          <th style="${thStyle}">Type</th>
+          <th style="${thStyle}">Amount</th>
+          <th style="${thStyle}">Remark</th>
+        </tr>
+    `;
+
+    if (!scopedSecurity.length) {
+      html += `<tr><td colspan="5" style="${tdStyle}">No security advance records in this date range.</td></tr>`;
+    } else {
+      scopedSecurity.forEach(a => {
+        html += `
+          <tr>
+            <td style="${tdStyle}">${escapeHtml(a.date || '')}</td>
+            <td style="${tdStyle}">${escapeHtml(a.name || '')} (${escapeHtml(a.code || '')})</td>
+            <td style="${tdStyle}">${escapeHtml(a.type || '')}</td>
+            <td style="${tdStyle}">${rupee(a.amount)}</td>
+            <td style="${tdStyle}">${escapeHtml(a.remark || '-')}</td>
+          </tr>
+        `;
+      });
+    }
+
+    html += `</table>`;
+  }
+
+  html += `</div>
+    <div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button>
+      <button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button>
+      <button type="button" class="secondary" onclick="printReport()">🖨 Print</button>
+    </div>`;
+
+  $('reportResult').innerHTML = html;
+  updateReportDateLabel(from, to);
+  downloadReportPDF();
+
   $('reportResult').innerHTML=html;
   updateReportDateLabel(from,to);
   downloadReportPDF();
@@ -4569,7 +5031,7 @@ async function createReferencePdfBlob(sourceElement, type) {
   if (typeof html2pdf === 'undefined') throw new Error('PDF library load nahi hui!');
 
   const isReport = type === 'report';
-  const targetWidth = 1080;
+  const targetWidth = 794;
   const clone = sourceElement.cloneNode(true);
   clone.removeAttribute('id');
   clone.querySelectorAll('button, input, select, .report-export-actions').forEach(el => el.remove());
@@ -4593,8 +5055,8 @@ async function createReferencePdfBlob(sourceElement, type) {
 
   if (!isReport) {
     clone.querySelectorAll('.bill-table-scroll').forEach(el => {
-      el.style.setProperty('width', '92%', 'important');
-      el.style.setProperty('max-width', '92%', 'important');
+      el.style.setProperty('width', '100%', 'important');
+      el.style.setProperty('max-width', '100%', 'important');
       el.style.setProperty('margin-left', 'auto', 'important');
       el.style.setProperty('margin-right', 'auto', 'important');
     });
@@ -4637,7 +5099,7 @@ async function createReferencePdfBlob(sourceElement, type) {
       cell.style.setProperty('overflow-wrap', 'break-word', 'important');
       cell.style.setProperty('word-break', 'normal', 'important');
       cell.style.setProperty('vertical-align', 'middle', 'important');
-      cell.style.setProperty('font-size', isReport ? '9.5px' : '10px', 'important');
+    cell.style.setProperty('font-size', isReport ? '8px' : '6.5px', 'important');
       cell.style.setProperty('line-height', '1.3', 'important');
       cell.style.setProperty('padding', '5px 4px', 'important');
       cell.style.setProperty('max-width', 'none', 'important');
@@ -4682,7 +5144,7 @@ async function createReferencePdfBlob(sourceElement, type) {
         scrollY: 0,
         logging: false
       },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'thead', 'h2', 'h3', 'h4'] }
     };
     return await html2pdf().set(options).from(clone).outputPdf('blob');
