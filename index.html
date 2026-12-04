@@ -1860,14 +1860,13 @@ window.addEventListener('popstate', function(event) {
   if (state && state.rajputApp) {
     if (state.kind === 'collection') {
       openCollectionTab(state.view);
-    } else {
+    } else 
             const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden') && (state.view || 'home') !== 'milkCollection';
-      show(state.view || 'home');
       if (leavingMilkCollection) {
         try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
-        location.reload();
-        return;
       }
+      show(state.view || 'home');
+
 
     }
 
@@ -1879,13 +1878,12 @@ window.addEventListener('popstate', function(event) {
       );
     }
   } else {
-    const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden');
-    show('home');
+        const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden');
     if (leavingMilkCollection) {
       try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
-      location.reload();
-      return;
     }
+    show('home');
+
 
     history.pushState({
       rajputApp: true,
