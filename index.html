@@ -1860,7 +1860,7 @@ window.addEventListener('popstate', function(event) {
   if (state && state.rajputApp) {
     if (state.kind === 'collection') {
       openCollectionTab(state.view);
-    } else 
+    } else {
             const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden') && (state.view || 'home') !== 'milkCollection';
       if (leavingMilkCollection) {
         try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
