@@ -1861,7 +1861,14 @@ window.addEventListener('popstate', function(event) {
     if (state.kind === 'collection') {
       openCollectionTab(state.view);
     } else {
+            const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden') && (state.view || 'home') !== 'milkCollection';
       show(state.view || 'home');
+      if (leavingMilkCollection) {
+        try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+        location.reload();
+        return;
+      }
+
     }
 
     if ((Number(state.depth) || 0) === 0 && !state.guard) {
@@ -1872,7 +1879,13 @@ window.addEventListener('popstate', function(event) {
       );
     }
   } else {
+    const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden');
     show('home');
+    if (leavingMilkCollection) {
+      try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+      location.reload();
+      return;
+    }
 
     history.pushState({
       rajputApp: true,
@@ -1898,6 +1911,10 @@ function toggleSideMenu(force) {
 
 function show(id){
   __pushAppHistory(id, 'page');
+    if (id !== 'milkCollection' && !$('milkCollection')?.classList.contains('hidden')) {
+    try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+  }
+
   document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
   if ($(id)) $(id).classList.remove('hidden');
   if (id === 'customers') renderCustomers();
