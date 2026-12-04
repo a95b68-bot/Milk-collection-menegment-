@@ -3693,7 +3693,6 @@ function balanceLabel(value) {
   if (value < 0) return 'लेना ₹' + amount;
   return 'बकाया ₹0.00';
 }
-
 function makeBill(options = null) {
   const leaderPreview = !!(options && options.leaderRate);
   const code = leaderPreview ? options.code : $('billCustomer').value;
@@ -3718,41 +3717,87 @@ function makeBill(options = null) {
     const shiftB = (b.shift || 'Morning') === 'Morning' ? 1 : 2;
     return shiftA - shiftB;
   });
+
   const custAdvances = leaderPreview ? [] :
     advanceEntries.filter(a => a.code === code && a.date >= from && a.date <= to);
-  const custSecurityDeductions = leaderPreview ? [] : securityAdvanceEntries.filter(a => String(a.code) === String(code) && a.type === 'Deduct' && a.date >= from && a.date <= to);
+  const paidAdvances = custAdvances.filter(a => a.type === 'Pay');
+  const receivedAdvances = custAdvances.filter(a => a.type === 'Receive');
+
+  const custSecurity = leaderPreview ? [] :
+    securityAdvanceEntries.filter(a => String(a.code) === String(code) && a.date >= from && a.date <= to);
+  const securityGivenList = custSecurity.filter(a => a.type === 'Give');
+  const securityDeductedList = custSecurity.filter(a => a.type === 'Deduct');
 
   const totalQ = rows.reduce((s, e) => s + Number(e.qty || 0), 0);
   const totalA = rows.reduce((s, e) => s + Number(e.amount || 0), 0);
 
-  const totalAdvancePaid = custAdvances.filter(a => a.type === 'Pay').reduce((s, a) => s + a.amount, 0);
-  const totalAdvanceReceived = custAdvances.filter(a => a.type === 'Receive').reduce((s, a) => s + a.amount, 0);
-  const totalSecurityDeducted = custSecurityDeductions.reduce((s, a) => s + Number(a.amount || 0), 0);
+  const totalAdvancePaid = paidAdvances.reduce((s, a) => s + Number(a.amount || 0), 0);
+  const totalAdvanceReceived = receivedAdvances.reduce((s, a) => s + Number(a.amount || 0), 0);
+  const totalSecurityGiven = securityGivenList.reduce((s, a) => s + Number(a.amount || 0), 0);
+  const totalSecurityDeducted = securityDeductedList.reduce((s, a) => s + Number(a.amount || 0), 0);
   const currentPeriodBalance = totalA - totalAdvancePaid + totalAdvanceReceived - totalSecurityDeducted;
   const previousBalance = leaderPreview ? 0 : customerBalanceBeforeDate(code, from, fromShift);
   const netPayable = previousBalance + currentPeriodBalance;
 
+  const uniqueDates = Array.from(new Set(rows.map(r => r.date).filter(Boolean)));
+  const dayCount = uniqueDates.length || 1;
+  const avgMilkPerDay = totalQ / dayCount;
+  const avgAmtPerDay = totalA / dayCount;
+  const avgRate = totalQ > 0 ? totalA / totalQ : 0;
+
+  const groupedByDate = {};
+  rows.forEach(e => {
+    const d = e.date || '';
+    if (!groupedByDate[d]) groupedByDate[d] = { Morning: [], Evening: [] };
+    if (e.shift === 'Evening') groupedByDate[d].Evening.push(e);
+    else groupedByDate[d].Morning.push(e);
+  });
+
+  const mRows = rows.filter(e => e.shift !== 'Evening');
+  const eRows = rows.filter(e => e.shift === 'Evening');
+  const sumShift = (list) => {
+    const q = list.reduce((s, x) => s + Number(x.qty || 0), 0);
+    const amt = list.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const fat = q > 0 ? list.reduce((s, x) => s + Number(x.qty || 0) * Number(x.fat || 0), 0) / q : 0;
+    const clr = q > 0 ? list.reduce((s, x) => s + Number(x.qty || 0) * Number(x.clr || 0), 0) / q : 0;
+    const rate = q > 0 ? amt / q : 0;
+    return { q, fat, clr, rate, amt };
+  };
+  const mTot = sumShift(mRows);
+  const eTot = sumShift(eRows);
+
+  const renderShiftCells = (list) => {
+    if (!list.length) {
+      return `<td style="border:1px solid #ccc; padding:5px;">-</td><td style="border:1px solid #ccc; padding:5px;">-</td><td style="border:1px solid #ccc; padding:5px;">-</td><td style="border:1px solid #ccc; padding:5px;">-</td><td style="border:1px solid #ccc; padding:5px;">-</td>`;
+    }
+    const s = sumShift(list);
+    return `<td style="border:1px solid #ccc; padding:5px;">${s.q.toFixed(2)}</td><td style="border:1px solid #ccc; padding:5px;">${s.fat.toFixed(2)}</td><td style="border:1px solid #ccc; padding:5px;">${s.clr ? s.clr.toFixed(1) : '-'}</td><td style="border:1px solid #ccc; padding:5px;">${s.rate.toFixed(2)}</td><td style="border:1px solid #ccc; padding:5px;">${s.amt.toFixed(2)}</td>`;
+  };
+
   const dairyName = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy';
 
-  let html = `<div id="billPrintArea" style="background:#fff; padding:10px; width:100%; box-sizing:border-box; color:#000; font-family:Arial, sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:15px;">
+  let html = `<div id="billPrintArea" style="background:#fff; padding:12px; width:100%; box-sizing:border-box; color:#111; font-family:Arial, sans-serif;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:14px;">
       <div>
         <h2 style="margin:0; color:#13864c;">${escapeHtml(dairyName)}</h2>
       </div>
       <div style="text-align:right;">
-        <p style="margin:0; font-size:14px;"><strong>Date:</strong> ${escapeHtml(from)} - ${escapeHtml(to)}</p>
+        <p style="margin:0; font-size:13px;"><strong>Date:</strong> ${escapeHtml(from)} - ${escapeHtml(to)}</p>
       </div>
     </div>
 
     <h3 style="margin:10px 0; font-size:16px;">${escapeHtml(code)} - ${escapeHtml(c ? c.name : 'Customer')}</h3>
+    <div style="font-size:13px; font-weight:bold; margin:6px 0;">Customer Bill</div>
 
-    <div class="bill-table-scroll" style="border:1px solid #ccc; border-radius:6px; overflow-x:auto; overflow-y:visible; margin-bottom:15px; max-width:100%;">
-      <table style="width:100%; min-width:680px; border-collapse:collapse; font-size:12px; text-align:center;">
+    <div class="bill-table-scroll" style="border:1px solid #ccc; overflow-x:auto; overflow-y:visible; margin-bottom:14px; max-width:100%;">
+      <table style="width:100%; min-width:720px; border-collapse:collapse; font-size:11px; text-align:center;">
         <thead>
           <tr style="background:#f4f4f4;">
+            <th style="border:1px solid #ccc; padding:6px;">Last Due</th>
             <th style="border:1px solid #ccc; padding:6px;">Milk Amount</th>
             <th style="border:1px solid #ccc; padding:6px;">Advance Paid</th>
             <th style="border:1px solid #ccc; padding:6px;">Advance Received</th>
+            <th style="border:1px solid #ccc; padding:6px;">Security Given</th>
             <th style="border:1px solid #ccc; padding:6px;">Security Deducted</th>
             <th style="border:1px solid #ccc; padding:6px;">Previous Balance</th>
             <th style="border:1px solid #ccc; padding:6px;">Current Period</th>
@@ -3761,30 +3806,39 @@ function makeBill(options = null) {
         </thead>
         <tbody>
           <tr>
-            <td style="border:1px solid #ccc; padding:6px;">₹${totalA.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">₹${totalAdvancePaid.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">₹${totalAdvanceReceived.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">₹${totalSecurityDeducted.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">₹${previousBalance.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">₹${currentPeriodBalance.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${previousBalance.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${totalA.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${totalAdvancePaid.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${totalAdvanceReceived.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${totalSecurityGiven.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${totalSecurityDeducted.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${previousBalance.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${currentPeriodBalance.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px; font-weight:bold;">${balanceLabel(netPayable)}</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <h4 style="margin:10px 0 5px; font-size:14px;">Milk Detail</h4>
-    <p style="font-size:12px; margin-bottom:10px;">Total Milk: <strong>${totalQ.toFixed(2)} L</strong> | Total Amount: <strong>₹${totalA.toFixed(2)}</strong> | Security Deducted: <strong>₹${totalSecurityDeducted.toFixed(2)}</strong></p>
+    <h4 style="margin:10px 0 4px; font-size:14px;">Milk Detail</h4>
+    <p style="font-size:11px; margin:0 0 4px;">Payable: <strong>${previousBalance.toFixed(2)}</strong> (Last Due) + <strong>${totalA.toFixed(2)}</strong> (Milk Amount) - <strong>${totalAdvancePaid.toFixed(2)}</strong> (Advance Paid) + <strong>${totalAdvanceReceived.toFixed(2)}</strong> (Advance Received) - <strong>${totalSecurityDeducted.toFixed(2)}</strong> (Security Deducted) = <strong>${netPayable.toFixed(2)}</strong></p>
+    <p style="font-size:11px; margin:0 0 10px;">Total Milk: <strong>${totalQ.toFixed(2)} L</strong> &nbsp;|&nbsp; Total Amount: <strong>${totalA.toFixed(2)}</strong> &nbsp;|&nbsp; Avg. Milk: <strong>${avgMilkPerDay.toFixed(2)} L/Day</strong> &nbsp;|&nbsp; Avg. Amount: <strong>${avgAmtPerDay.toFixed(2)}/Day</strong> &nbsp;|&nbsp; Avg. Rate: <strong>${avgRate.toFixed(2)}</strong></p>
 
-    <div class="bill-table-scroll" style="border:1px solid #ccc; border-radius:6px; overflow-x:auto; overflow-y:visible; margin-bottom:15px; max-width:100%;">
-      <table style="width:100%; min-width:680px; border-collapse:collapse; font-size:12px; text-align:center;">
+    <div class="bill-table-scroll" style="border:1px solid #ccc; overflow-x:auto; overflow-y:visible; margin-bottom:14px; max-width:100%;">
+      <table style="width:100%; min-width:740px; border-collapse:collapse; font-size:11px; text-align:center;">
         <thead>
           <tr style="background:#f4f4f4;">
             <th rowspan="2" style="border:1px solid #ccc; padding:6px;">Date</th>
-            <th colspan="5" style="border:1px solid #ccc; padding:6px;">Morning / Evening Entries</th>
-            <th rowspan="2" style="border:1px solid #ccc; padding:6px;">Total ₹</th>
+            <th colspan="5" style="border:1px solid #ccc; padding:5px;">Morning</th>
+            <th colspan="5" style="border:1px solid #ccc; padding:5px;">Evening</th>
+            <th rowspan="2" style="border:1px solid #ccc; padding:6px;">Total</th>
           </tr>
           <tr style="background:#f4f4f4;">
+            <th style="border:1px solid #ccc; padding:4px;">Liter</th>
+            <th style="border:1px solid #ccc; padding:4px;">Fat</th>
+            <th style="border:1px solid #ccc; padding:4px;">CLR</th>
+            <th style="border:1px solid #ccc; padding:4px;">Rate</th>
+            <th style="border:1px solid #ccc; padding:4px;">Amount</th>
             <th style="border:1px solid #ccc; padding:4px;">Liter</th>
             <th style="border:1px solid #ccc; padding:4px;">Fat</th>
             <th style="border:1px solid #ccc; padding:4px;">CLR</th>
@@ -3794,47 +3848,74 @@ function makeBill(options = null) {
         </thead>
         <tbody>`;
 
-  if (rows.length) {
-    rows.forEach(e => {
+  if (uniqueDates.length) {
+    uniqueDates.forEach(d => {
+      const dayData = groupedByDate[d];
+      const dayAmt = [...dayData.Morning, ...dayData.Evening].reduce((s, x) => s + Number(x.amount || 0), 0);
       html += `<tr>
-        <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(e.date)} (${e.shift})</td>
-        <td style="border:1px solid #ccc; padding:5px;">${e.qty}</td>
-        <td style="border:1px solid #ccc; padding:5px;">${formatFat(e.fat)}
-        <td style="border:1px solid #ccc; padding:5px;">${e.clr || '-'}</td>
-        <td style="border:1px solid #ccc; padding:5px;">${e.rate}</td>
-        <td style="border:1px solid #ccc; padding:5px;">₹${e.amount.toFixed(2)}</td>
-        <td style="border:1px solid #ccc; padding:5px; font-weight:bold;">₹${e.amount.toFixed(2)}</td>
+        <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(d)}</td>
+        ${renderShiftCells(dayData.Morning)}
+        ${renderShiftCells(dayData.Evening)}
+        <td style="border:1px solid #ccc; padding:5px; font-weight:bold;">${dayAmt.toFixed(2)}</td>
       </tr>`;
     });
+    html += `<tr style="background:#f4f4f4; font-weight:bold;">
+      <td style="border:1px solid #ccc; padding:5px;">Total</td>
+      <td style="border:1px solid #ccc; padding:5px;">${mTot.q.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${mTot.q > 0 ? mTot.fat.toFixed(2) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${mTot.q > 0 && mTot.clr ? mTot.clr.toFixed(1) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${mTot.q > 0 ? mTot.rate.toFixed(2) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${mTot.amt.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${eTot.q.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${eTot.q > 0 ? eTot.fat.toFixed(2) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${eTot.q > 0 && eTot.clr ? eTot.clr.toFixed(1) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${eTot.q > 0 ? eTot.rate.toFixed(2) : '-'}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${eTot.amt.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;">${totalA.toFixed(2)}</td>
+    </tr>`;
   } else {
-    html += `<tr><td colspan="7" style="border:1px solid #ccc; padding:10px; text-align:center;">No milk entries found in this date range.</td></tr>`;
+    html += `<tr><td colspan="12" style="border:1px solid #ccc; padding:10px; text-align:center;">No milk entries found in this date range.</td></tr>`;
   }
 
   html += `</tbody></table></div>`;
 
-  if (custAdvances.length) {
-    html += `<h4 style="margin:10px 0 5px; font-size:14px;">Advance / Payment History</h4>
-    <div style="border:1px solid #ccc; border-radius:6px; overflow:hidden; margin-bottom:15px;">
-      <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center;">
-        <thead>
-          <tr style="background:#f4f4f4;">
-            <th style="border:1px solid #ccc; padding:6px;">Date</th>
-            <th style="border:1px solid #ccc; padding:6px;">Type</th>
-            <th style="border:1px solid #ccc; padding:6px;">Amount</th>
-            <th style="border:1px solid #ccc; padding:6px;">Remark</th>
-          </tr>
-        </thead>
-        <tbody>`;
-    custAdvances.forEach(a => {
-      html += `<tr>
-        <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.date)}</td>
-        <td style="border:1px solid #ccc; padding:5px; color:${a.type === 'Pay' ? 'red' : 'green'}; font-weight:bold;">${a.type}</td>
-        <td style="border:1px solid #ccc; padding:5px;">₹${a.amount.toFixed(2)}</td>
-        <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.remark || '-')}</td>
-      </tr>`;
-    });
-    html += `</tbody></table></div>`;
-  }
+  const renderSubLedger = (title, list, includeType = false) => {
+    const sum = list.reduce((s, a) => s + Number(a.amount || 0), 0);
+    let t = `<h4 style="margin:10px 0 5px; font-size:14px;">${title}</h4>
+      <div style="border:1px solid #ccc; overflow:hidden; margin-bottom:12px;">
+        <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:center;">
+          <thead>
+            <tr style="background:#f4f4f4;">
+              <th style="border:1px solid #ccc; padding:6px;">Date</th>
+              ${includeType ? '<th style="border:1px solid #ccc; padding:6px;">Type</th>' : ''}
+              <th style="border:1px solid #ccc; padding:6px;">Amount</th>
+              <th style="border:1px solid #ccc; padding:6px;">Remark</th>
+            </tr>
+          </thead>
+          <tbody>`;
+    if (list.length) {
+      list.forEach(a => {
+        t += `<tr>
+          <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.date)}</td>
+          ${includeType ? `<td style="border:1px solid #ccc; padding:5px;">${a.type === 'Give' ? 'Given' : 'Deducted'}</td>` : ''}
+          <td style="border:1px solid #ccc; padding:5px;">${Number(a.amount || 0).toFixed(2)}</td>
+          <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.remark || '-')}</td>
+        </tr>`;
+      });
+    } else {
+      t += `<tr><td colspan="${includeType ? 4 : 3}" style="border:1px solid #ccc; padding:6px; text-align:center;">No entries</td></tr>`;
+    }
+    t += `<tr style="background:#f4f4f4; font-weight:bold;">
+      <td style="border:1px solid #ccc; padding:5px;" ${includeType ? 'colspan="2"' : ''}>Total</td>
+      <td style="border:1px solid #ccc; padding:5px;">${sum.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;"></td>
+    </tr></tbody></table></div>`;
+    return t;
+  };
+
+  html += renderSubLedger('Advance Paid', paidAdvances);
+  html += renderSubLedger('Advance Received', receivedAdvances);
+  html += renderSubLedger('Security Advance', custSecurity, true);
 
   html += `</div>
           <div style="display:flex;gap:10px;margin-top:12px;">
@@ -3846,6 +3927,7 @@ function makeBill(options = null) {
   const resultBox = leaderPreview ? $('leaderRateBillResult') : $('billResult');
   if (resultBox) resultBox.innerHTML = html;
 }
+
 
 async function downloadCustomBillPDF() {
   const element = document.getElementById('billPrintArea');
@@ -3981,7 +4063,6 @@ async function printReport() {
     alert(error.message || 'Report print PDF nahi ban payi.');
   }
 }
-
 function makeReport() {
   const month=$('reportMonth').value;
   const defaults=reportDateDefaults();
@@ -3996,7 +4077,9 @@ function makeReport() {
   const reportEntries=entries.filter(e=>e.date>=from&&e.date<=to&&(scope==='Dairy'||String(e.code)===String(customerCode))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const reportAdvances=advanceEntries.filter(a=>a.date>=from&&a.date<=to&&(scope==='Dairy'||String(a.code)===String(customerCode))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const totalMilk=reportEntries.reduce((sum,e)=>sum+Number(e.qty||0),0),milkAmount=reportEntries.reduce((sum,e)=>sum+Number(e.amount||0),0);
-  const advancePaid=reportAdvances.filter(a=>a.type==='Pay').reduce((sum,a)=>sum+Number(a.amount||0),0),advanceReceived=reportAdvances.filter(a=>a.type==='Receive').reduce((sum,a)=>sum+Number(a.amount||0),0);
+  const paidAdvances=reportAdvances.filter(a=>a.type==='Pay');
+  const receivedAdvances=reportAdvances.filter(a=>a.type==='Receive');
+  const advancePaid=paidAdvances.reduce((sum,a)=>sum+Number(a.amount||0),0),advanceReceived=receivedAdvances.reduce((sum,a)=>sum+Number(a.amount||0),0);
   const scopedSecurity=securityAdvanceEntries.filter(a=>a.date>=from&&a.date<=to&&(scope==='Dairy'||String(a.code)===String(customerCode)));
   const securityDeducted=scopedSecurity.filter(a=>a.type==='Deduct').reduce((sum,a)=>sum+Number(a.amount||0),0),securityGiven=scopedSecurity.filter(a=>a.type==='Give').reduce((sum,a)=>sum+Number(a.amount||0),0);
   const netPayable=milkAmount-advancePaid+advanceReceived-securityDeducted;
@@ -4005,14 +4088,16 @@ function makeReport() {
   const dairyName=localStorage.getItem('rajput_dairy_name')||'Rajput Dairy Milk';
   const customerHeading=scope==='Dairy'?'All Customers':`${escapeHtml(customer?.name||'')} (${escapeHtml(customer?.code||customerCode)})`;
   let html=`<div id="reportPrintArea" class="report-output" style="padding:10px;font-family:Arial,sans-serif;font-size:11px;line-height:1.3;width:100%;box-sizing:border-box"><h2>${escapeHtml(dairyName)} — Dairy Report</h2><p><strong>Date:</strong> ${escapeHtml(from)} – ${escapeHtml(to)}</p><p><strong>Report:</strong> ${customerHeading}</p>`;
-  if(selectedSections.includes('bill'))html+=`<h3>Bill</h3><p>Total Milk: <strong>${totalMilk.toFixed(2)} L</strong></p><p>Milk Amount: <strong>₹${milkAmount.toFixed(2)}</strong></p><p>Advance Paid: <strong>₹${advancePaid.toFixed(2)}</strong></p><p>Advance Received: <strong>₹${advanceReceived.toFixed(2)}</strong></p><p>Security Advance Given: <strong>₹${securityGiven.toFixed(2)}</strong></p><p>Security Deducted: <strong>₹${securityDeducted.toFixed(2)}</strong></p><p>Net Payable: <strong>₹${netPayable.toFixed(2)}</strong></p>`;
+  if(selectedSections.includes('bill'))html+=`<h3>Bill Summary</h3><table><thead><tr><th>Total Milk</th><th>Milk Amount</th><th>Advance Paid</th><th>Advance Received</th><th>Security Given</th><th>Security Deducted</th><th>Net Payable</th></tr></thead><tbody><tr><td>${totalMilk.toFixed(2)} L</td><td>₹${milkAmount.toFixed(2)}</td><td>₹${advancePaid.toFixed(2)}</td><td>₹${advanceReceived.toFixed(2)}</td><td>₹${securityGiven.toFixed(2)}</td><td>₹${securityDeducted.toFixed(2)}</td><td><strong>₹${netPayable.toFixed(2)}</strong></td></tr></tbody></table>`;
   if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Shift</th><th>Liter</th><th>Fat</th><th>CLR</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr><td>${escapeHtml(e.date||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.shift||'')}</td><td>${Number(e.qty||0).toFixed(2)}</td><td>${Number(e.fat||0).toFixed(1)}</td><td>${Number(e.clr||0).toFixed(2)}</td><td>₹${Number(e.rate||0).toFixed(2)}</td><td>₹${Number(e.amount||0).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="8">No milk records in this date range.</td></tr>'}</tbody></table>`;
   if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${escapeHtml(a.type||'')}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No advance records in this date range.</td></tr>'}</tbody></table>`;
+  if(selectedSections.includes('security')||selectedSections.includes('bill')||selectedSections.includes('advance'))html+=`<h3>Security Advance</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${a.type==='Give'?'Given':'Deducted'}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No security advance records in this date range.</td></tr>'}</tbody></table>`;
   html+='</div><div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button><button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button><button type="button" class="secondary" onclick="printReport()">🖨 Print</button></div>';
   $('reportResult').innerHTML=html;
   updateReportDateLabel(from,to);
   downloadReportPDF();
 }
+
 
 function openAdvanceForm() {
   refreshAdvanceCustomerOptions();
