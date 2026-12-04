@@ -4091,10 +4091,15 @@ function makeReport() {
   const dairyName=localStorage.getItem('rajput_dairy_name')||'Rajput Dairy Milk';
   const customerHeading=scope==='Dairy'?'All Customers':`${escapeHtml(customer?.name||'')} (${escapeHtml(customer?.code||customerCode)})`;
   let html=`<div id="reportPrintArea" class="report-output" style="padding:10px;font-family:Arial,sans-serif;font-size:11px;line-height:1.3;width:100%;box-sizing:border-box"><h2>${escapeHtml(dairyName)} — Dairy Report</h2><p><strong>Date:</strong> ${escapeHtml(from)} – ${escapeHtml(to)}</p><p><strong>Report:</strong> ${customerHeading}</p>`;
-  if(selectedSections.includes('bill'))html+=`<h3>Bill Summary</h3><table><thead><tr><th>Total Milk</th><th>Milk Amount</th><th>Advance Paid</th><th>Advance Received</th><th>Security Given</th><th>Security Deducted</th><th>Net Payable</th></tr></thead><tbody><tr><td>${totalMilk.toFixed(2)} L</td><td>₹${milkAmount.toFixed(2)}</td><td>₹${advancePaid.toFixed(2)}</td><td>₹${advanceReceived.toFixed(2)}</td><td>₹${securityGiven.toFixed(2)}</td><td>₹${securityDeducted.toFixed(2)}</td><td><strong>₹${netPayable.toFixed(2)}</strong></td></tr></tbody></table>`;
-  if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Shift</th><th>Liter</th><th>Fat</th><th>CLR</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr><td>${escapeHtml(e.date||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.shift||'')}</td><td>${Number(e.qty||0).toFixed(2)}</td><td>${Number(e.fat||0).toFixed(1)}</td><td>${Number(e.clr||0).toFixed(2)}</td><td>₹${Number(e.rate||0).toFixed(2)}</td><td>₹${Number(e.amount||0).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="8">No milk records in this date range.</td></tr>'}</tbody></table>`;
-  if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${escapeHtml(a.type||'')}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No advance records in this date range.</td></tr>'}</tbody></table>`;
-  if(selectedSections.includes('security')||selectedSections.includes('bill')||selectedSections.includes('advance'))html+=`<h3>Security Advance</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th><th>Remark</th></tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr><td>${escapeHtml(a.date||'')}</td><td>${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</td><td>${a.type==='Give'?'Given':'Deducted'}</td><td>₹${Number(a.amount||0).toFixed(2)}</td><td>${escapeHtml(a.remark||'-')}</td></tr>`).join(''):'<tr><td colspan="5">No security advance records in this date range.</td></tr>'}</tbody></table>`;
+    const rTblStart = `<table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center;margin-bottom:10px;">`;
+  const rTh = (txt, extra='') => `<th style="border:1px solid #ccc;padding:5px;background:#f4f4f4;${extra}">${txt}</th>`;
+  const rTd = (txt, extra='') => `<td style="border:1px solid #ccc;padding:5px;${extra}">${txt}</td>`;
+
+  if(selectedSections.includes('bill'))html+=`<h3>Bill Summary</h3>${rTblStart}<thead><tr>${rTh('Total Milk')}${rTh('Milk Amount')}${rTh('Advance Paid')}${rTh('Advance Received')}${rTh('Security Given')}${rTh('Security Deducted')}${rTh('Net Payable')}</tr></thead><tbody><tr>${rTd(totalMilk.toFixed(2)+' L')}${rTd('₹'+milkAmount.toFixed(2))}${rTd('₹'+advancePaid.toFixed(2))}${rTd('₹'+advanceReceived.toFixed(2))}${rTd('₹'+securityGiven.toFixed(2))}${rTd('₹'+securityDeducted.toFixed(2))}${rTd('<strong>₹'+netPayable.toFixed(2)+'</strong>')}</tr></tbody></table>`;
+  if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Shift')}${rTh('Liter')}${rTh('Fat')}${rTh('CLR')}${rTh('Rate')}${rTh('Amount')}</tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr>${rTd(escapeHtml(e.date||''))}${rTd(escapeHtml(e.name||''))}${rTd(escapeHtml(e.shift||''))}${rTd(Number(e.qty||0).toFixed(2))}${rTd(Number(e.fat||0).toFixed(1))}${rTd(Number(e.clr||0).toFixed(2))}${rTd('₹'+Number(e.rate||0).toFixed(2))}${rTd('₹'+Number(e.amount||0).toFixed(2))}</tr>`).join(''):`<tr>${rTd('No milk records in this date range.','colspan="8"')}</tr>`}</tbody></table>`;
+  if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(escapeHtml(a.type||''))}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
+  if(selectedSections.includes('security')||selectedSections.includes('bill')||selectedSections.includes('advance'))html+=`<h3>Security Advance</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(a.type==='Give'?'Given':'Deducted')}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No security advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
+
   html+='</div><div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button><button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button><button type="button" class="secondary" onclick="printReport()">🖨 Print</button></div>';
   $('reportResult').innerHTML=html;
   updateReportDateLabel(from,to);
@@ -4702,9 +4707,12 @@ async function createReferencePdfBlob(sourceElement, type) {
 
     if (isReport) {
       const columnCount = table.querySelector('tr')?.children.length || 0;
-      const widths = columnCount === 8
-        ? ['12%','22%','10%','10%','9%','9%','13%','15%']
-        : (columnCount === 5 ? ['12%','25%','14%','17%','32%'] : []);
+          const widths = columnCount === 7
+        ? ['13%','15%','14%','15%','14%','14%','15%']
+        : (columnCount === 8
+          ? ['12%','20%','10%','10%','9%','9%','14%','16%']
+          : (columnCount === 5 ? ['13%','24%','12%','17%','34%'] : []));
+
       if (widths.length) {
         table.querySelectorAll('tr').forEach(row => {
           Array.from(row.children).forEach((cell, i) => {
