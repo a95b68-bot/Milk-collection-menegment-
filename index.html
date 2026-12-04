@@ -1097,7 +1097,10 @@ header .top .brand{white-space:normal!important;line-height:1.15}
       <div class="report-option">
         <label><input type="checkbox" name="reportSection" value="payment" checked> Payment Statement</label>
       </div>
-      
+            <div class="report-option">
+        <label><input type="checkbox" name="reportSection" value="security" checked> Security Advance</label>
+      </div>
+
       <div class="report-option">
         <label><input type="checkbox" name="reportSection" value="advance" checked> Advance Payment</label>
       </div>
@@ -4654,7 +4657,8 @@ async function createReferencePdfBlob(sourceElement, type) {
   if (typeof html2pdf === 'undefined') throw new Error('PDF library load nahi hui!');
 
   const isReport = type === 'report';
-  const targetWidth = 1080;
+  const targetWidth = isReport ? 1080 : 820;
+
   const clone = sourceElement.cloneNode(true);
   clone.removeAttribute('id');
   clone.querySelectorAll('button, input, select, .report-export-actions').forEach(el => el.remove());
@@ -4767,7 +4771,8 @@ async function createReferencePdfBlob(sourceElement, type) {
         scrollY: 0,
         logging: false
       },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: isReport ? 'landscape' : 'portrait' },
+
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'thead', 'h2', 'h3', 'h4'] }
     };
     return await html2pdf().set(options).from(clone).outputPdf('blob');
