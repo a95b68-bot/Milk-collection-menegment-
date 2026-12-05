@@ -3297,14 +3297,27 @@ function restoreMilkDraft() {
 
 function resetMilkForm(keepSelectedDate = false, nextShift = null) {
   const selectedDate = $('milkDate')?.value || today;
+  editingMilkEntryId = null;
+
   ['milkQty', 'milkFat', 'milkClr', 'milkSnf', 'milkTotal', 'milkRate'].forEach(id => {
     if ($(id)) $(id).value = '';
   });
-  $('milkDate').value = keepSelectedDate ? selectedDate : new Date().toISOString().slice(0,10);
+
+  if ($('milkCustomerSearch')) $('milkCustomerSearch').value = '';
+  if ($('milkCustomer')) $('milkCustomer').value = '';
+  if ($('milkCustomerSuggestions')) {
+    $('milkCustomerSuggestions').style.display = 'none';
+    $('milkCustomerSuggestions').innerHTML = '';
+  }
+
+  if ($('milkDate')) {
+    $('milkDate').value = keepSelectedDate ? selectedDate : new Date().toISOString().slice(0,10);
+  }
   updateMilkDateLabel();
   setMilkShift(nextShift || shift);
   calculateMilkRates();
 }
+
 
 function renderMilkEntries() {
   const box = document.getElementById('milkEntryList');
@@ -3483,11 +3496,23 @@ function editMilkEntry(id) {
 
   editingMilkEntryId = String(e.id);
 
-  $('milkDate').value = e.date;
+  if ($('milkDate')) {
+    $('milkDate').value = e.date;
+    updateMilkDateLabel();
+  }
   setMilkShift(e.shift || 'Morning');
 
+  const editCustomer = customers.find(c => String(c.code) === String(e.code));
   const customerSearch = $('milkCustomerSearch');
-  if (customerSearch) customerSearch.value = '';
+  if (customerSearch) {
+    customerSearch.value = editCustomer
+      ? `${editCustomer.name || e.name || ''} (${editCustomer.code || e.code || ''})`
+      : (e.name ? `${e.name}${e.code ? ` (${e.code})` : ''}` : (e.code || ''));
+  }
+  if ($('milkCustomerSuggestions')) {
+    $('milkCustomerSuggestions').style.display = 'none';
+    $('milkCustomerSuggestions').innerHTML = '';
+  }
 
   const milkCustomerSelect = $('milkCustomer');
   if (milkCustomerSelect) {
@@ -3501,26 +3526,25 @@ function editMilkEntry(id) {
   }
 
   if ($('milkQty')) $('milkQty').value = e.qty;
-if ($('milkFat')) $('milkFat').value = e.fat;
+  if ($('milkFat')) $('milkFat').value = e.fat;
 
-const editCustomer = customers.find(c => String(c.code) === String(e.code));
-const editChart = getCurrentRateConfig(editCustomer).chart;
+  const editChart = getCurrentRateConfig(editCustomer).chart;
+  updateMilkQualityInput(editChart);
 
-updateMilkQualityInput(editChart);
+  if ($('milkClr')) {
+    $('milkClr').value = editChart === 'Fat/SNF' ? (e.snf ?? '') : (e.clr ?? '');
+  }
+  if ($('milkSnf')) {
+    $('milkSnf').value = editChart === 'Fat/SNF' ? (e.clr ?? '') : (e.snf ?? '');
+  }
 
-if ($('milkClr')) {
-  $('milkClr').value = editChart === 'Fat/SNF' ? (e.snf ?? '') : (e.clr ?? '');
-}
-if ($('milkSnf')) {
-  $('milkSnf').value = editChart === 'Fat/SNF' ? (e.clr ?? '') : (e.snf ?? '');
-}
-
-if ($('milkRate')) $('milkRate').value = e.rate;
-if ($('milkTotal')) $('milkTotal').value = e.amount;
+  if ($('milkRate')) $('milkRate').value = e.rate;
+  if ($('milkTotal')) $('milkTotal').value = e.amount;
 
   openCollectionTab('milkCollection');
   showToast('Entry edit ke liye load ho gayi hai!');
 }
+
 
 
 function deleteMilkEntry(id) {
