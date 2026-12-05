@@ -1875,7 +1875,14 @@ window.addEventListener('popstate', function(event) {
     } else {
       show(state.view || 'home');
     }
-    setMilkShift(shift);
+        const liveDate = new Date().toISOString().slice(0, 10);
+    const liveShift = new Date().getHours() >= 12 ? 'Evening' : 'Morning';
+    if ($('milkDate')) {
+      $('milkDate').value = liveDate;
+      updateMilkDateLabel();
+    }
+    setMilkShift(liveShift);
+
 
     if ((Number(state.depth) || 0) === 0 && !state.guard) {
       history.pushState(
@@ -1891,7 +1898,14 @@ window.addEventListener('popstate', function(event) {
     }
 
     show('home');
-    setMilkShift(shift);
+        const liveDate = new Date().toISOString().slice(0, 10);
+    const liveShift = new Date().getHours() >= 12 ? 'Evening' : 'Morning';
+    if ($('milkDate')) {
+      $('milkDate').value = liveDate;
+      updateMilkDateLabel();
+    }
+    setMilkShift(liveShift);
+
 
     history.pushState({
       rajputApp: true,
