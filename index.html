@@ -1851,24 +1851,31 @@ function appBack() {
     __appHistoryRestore = false;
   }
 }
-
+  
 window.addEventListener('popstate', function(event) {
   const state = event.state;
 
   __appHistoryRestore = true;
 
+  const isMilkCollectionOpen =
+    $('milkCollection') && !$('milkCollection').classList.contains('hidden');
+
   if (state && state.rajputApp) {
+    const nextView = state.kind === 'collection'
+      ? (state.view === 'collection' || !state.view ? 'milkCollection' : state.view)
+      : (state.view || 'home');
+
+    if (isMilkCollectionOpen && nextView !== 'milkCollection') {
+      try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+      if (typeof resetMilkForm === 'function') resetMilkForm(true, shift);
+    }
+
     if (state.kind === 'collection') {
       openCollectionTab(state.view);
     } else {
-            const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden') && (state.view || 'home') !== 'milkCollection';
-      if (leavingMilkCollection) {
-        try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
-      }
       show(state.view || 'home');
-
-
     }
+    setMilkShift(shift);
 
     if ((Number(state.depth) || 0) === 0 && !state.guard) {
       history.pushState(
@@ -1878,12 +1885,13 @@ window.addEventListener('popstate', function(event) {
       );
     }
   } else {
-        const leavingMilkCollection = !$('milkCollection')?.classList.contains('hidden');
-    if (leavingMilkCollection) {
+    if (isMilkCollectionOpen) {
       try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+      if (typeof resetMilkForm === 'function') resetMilkForm(true, shift);
     }
-    show('home');
 
+    show('home');
+    setMilkShift(shift);
 
     history.pushState({
       rajputApp: true,
@@ -1897,20 +1905,11 @@ window.addEventListener('popstate', function(event) {
   __appHistoryRestore = false;
 });
 
-
-
-function toggleSideMenu(force) {
-  const menu = $('sideMenu'), shade = $('sideMenuShade');
-  if (!menu || !shade) return;
-  const open = typeof force === 'boolean' ? force : menu.style.display === 'none';
-  menu.style.display = open ? 'block' : 'none'; shade.style.display = open ? 'block' : 'none';
-  if ($('sideMenuDairyName')) $('sideMenuDairyName').textContent = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy Milk';
-}
-
 function show(id){
   __pushAppHistory(id, 'page');
-    if (id !== 'milkCollection' && !$('milkCollection')?.classList.contains('hidden')) {
+  if (id !== 'milkCollection' && $('milkCollection') && !$('milkCollection').classList.contains('hidden')) {
     try { localStorage.removeItem('rajput_milk_entry_draft'); } catch (e) {}
+    if (typeof resetMilkForm === 'function') resetMilkForm(true, shift);
   }
 
   document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
@@ -1925,6 +1924,16 @@ function show(id){
   if (bottomNav) bottomNav.style.display = id === 'home' ? 'flex' : 'none';
   window.scrollTo(0,0);
 }
+
+function toggleSideMenu(force) {
+  const menu = $('sideMenu'), shade = $('sideMenuShade');
+  if (!menu || !shade) return;
+  const open = typeof force === 'boolean' ? force : menu.style.display === 'none';
+  menu.style.display = open ? 'block' : 'none'; shade.style.display = open ? 'block' : 'none';
+  if ($('sideMenuDairyName')) $('sideMenuDairyName').textContent = localStorage.getItem('rajput_dairy_name') || 'Rajput Dairy Milk';
+}
+
+
 
 function showReplaceHistory(id) {
   const oldRestore = __appHistoryRestore;
@@ -5047,6 +5056,9 @@ if (bottomNav && $('home') && !$('home').classList.contains('hidden')) {
   updateMilkQualityInput(savedChart);
   const radio = document.querySelector(`input[name="rateBasedOn"][value="${savedChart}"]`);
   if (radio) radio.checked = true;
+    setMilkShift(shift);
+  dashboard();
+
 };
 </script>
 
