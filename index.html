@@ -2000,11 +2000,15 @@ function openCollectionTab(sectionId, button, options = {}) {
   const targetSec = $(targetId);
   if (targetSec) targetSec.classList.remove('hidden');
   if (targetId === 'milkCollection') {
+      const liveDate = new Date().toISOString().slice(0, 10);
+    const liveShift = new Date().getHours() >= 12 ? 'Evening' : 'Morning';
     if (!options.preserveForm && typeof resetMilkForm === 'function') {
-      resetMilkForm(true, shift);
+      if ($('milkDate')) $('milkDate').value = liveDate;
+      resetMilkForm(true, liveShift);
     } else {
       setMilkShift(shift);
     }
+
     renderMilkEntries();
     if (typeof dashboard === 'function') dashboard();
   }
