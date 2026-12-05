@@ -1955,15 +1955,68 @@ function setShift(s){
 }
 
 function setMilkShift(value) {
-  shift = value;
-  document.getElementById('milkShift').value = value;
+  const nextShift = value === 'Evening' ? 'Evening' : 'Morning';
+  shift = nextShift;
+  if ($('milkShift')) $('milkShift').value = nextShift;
   const morning = document.getElementById('morningBtn');
   const evening = document.getElementById('eveningBtn');
-  morning.style.background = value === 'Morning' ? '#13864c' : 'white';
-  morning.style.color = value === 'Morning' ? 'white' : '#13864c';
-  evening.style.background = value === 'Evening' ? '#13864c' : 'white';
-  evening.style.color = value === 'Evening' ? 'white' : '#13864c';
+  if (morning) {
+    morning.style.background = nextShift === 'Morning' ? '#13864c' : 'white';
+    morning.style.color = nextShift === 'Morning' ? 'white' : '#13864c';
+  }
+  if (evening) {
+    evening.style.background = nextShift === 'Evening' ? '#13864c' : 'white';
+    evening.style.color = nextShift === 'Evening' ? 'white' : '#13864c';
+  }
+  if ($('morning')) $('morning').classList.toggle('active', nextShift === 'Morning');
+  if ($('evening')) $('evening').classList.toggle('active', nextShift === 'Evening');
+  if (typeof renderMilkEntries === 'function') renderMilkEntries();
+  if (typeof dashboard === 'function') dashboard();
 }
+
+function openCollectionTab(sectionId, button, options = {}) {
+  const historyTarget = sectionId === 'collection' || !sectionId ? 'milkCollection' : sectionId;
+  __pushAppHistory(historyTarget, 'collection');
+  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+  const collectionSec = $('collection');
+  if (collectionSec) collectionSec.classList.remove('hidden');
+  ['milkCollection', 'totalCollection', 'collectionSummary', 'customerMilk'].forEach(id => {
+    const sub = $(id);
+    if (sub) sub.classList.add('hidden');
+  });
+
+  let targetId = sectionId;
+  if (sectionId === 'collection' || !sectionId) targetId = 'milkCollection';
+
+  const targetSec = $(targetId);
+  if (targetSec) targetSec.classList.remove('hidden');
+  if (targetId === 'milkCollection') {
+    if (!options.preserveForm && typeof resetMilkForm === 'function') {
+      resetMilkForm(true, shift);
+    } else {
+      setMilkShift(shift);
+    }
+    renderMilkEntries();
+    if (typeof dashboard === 'function') dashboard();
+  }
+  if (targetId === 'collectionSummary') {
+    const d = $('csDate'); if (d && !d.value) d.value = $('milkDate')?.value || new Date().toISOString().slice(0,10);
+    renderCollectionSummary();
+  }
+
+  document.querySelectorAll('.collection-tabs button').forEach(btn => btn.classList.remove('active'));
+  if (button) button.classList.add('active');
+  else {
+    const firstTab = document.querySelector('.collection-tabs button');
+    if (firstTab) firstTab.classList.add('active');
+  }
+
+  window.scrollTo(0, 0);
+  const collectionTabs = document.querySelector('.collection-tabs');
+  if (collectionTabs) collectionTabs.style.display = button ? 'flex' : 'none';
+  document.querySelector('.bottom').style.display = 'none';
+}
+
 
 function setPeriod(p, btn){
   period = p;
