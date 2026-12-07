@@ -3009,7 +3009,9 @@ function saveRateSlot() {
       localStorage.setItem('rajput_only_fat_rate', String(rate));
       localStorage.setItem('rajput_only_fat_ratio_top', String(top));
       localStorage.setItem('rajput_only_fat_ratio_bottom', String(bottom));
+      persist();
     }
+    
 
     showToast('Only Fat Rate Saved!');
     showReplaceHistory('rateSettings');
@@ -3071,10 +3073,12 @@ function selectRateChart(chartName) {
   selectedRateChart = chartName;
   if (!currentRateTargetCustomer) {
     localStorage.setItem('rajput_rate_chart', chartName);
+    persist();
   }
   showAppLoading('Loading…');
   setTimeout(() => {
     if (!currentRateTargetCustomer) {
+      sessionStorage.setItem('rajput_reopen_rate_settings', '1');
       window.location.reload();
     } else {
       updateMilkQualityInput(chartName);
@@ -3083,7 +3087,7 @@ function selectRateChart(chartName) {
       calculateMilkRates();
       hideAppLoading(180);
     }
-  }, 300);
+  }, 800);
 }
 
 
@@ -5170,6 +5174,10 @@ if (bottomNav && $('home') && !$('home').classList.contains('hidden')) {
   if (radio) radio.checked = true;
     setMilkShift(shift);
   dashboard();
+  if (sessionStorage.getItem('rajput_reopen_rate_settings') === '1') {
+    sessionStorage.removeItem('rajput_reopen_rate_settings');
+    openGlobalRateSettings();
+  }
 
 };
 </script>
