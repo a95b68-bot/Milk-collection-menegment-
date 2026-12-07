@@ -666,11 +666,64 @@ header .top .brand{white-space:normal!important;line-height:1.15}
   padding: 9px 7px !important;
   white-space: nowrap;
 }
+.app-loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+}
+.app-loading-box {
+  background: #ffffff;
+  color: #1a1a1a;
+  padding: 14px 24px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: bold;
+}
+.app-loading-clock {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e8f5e9;
+  border: 2.5px solid #13864c;
+  position: relative;
+  flex-shrink: 0;
+}
+.app-loading-clock::after {
+  content: "";
+  position: absolute;
+  width: 2.5px;
+  height: 8px;
+  background: #13864c;
+  border-radius: 2px;
+  top: 3px;
+  left: 50%;
+  margin-left: -1.25px;
+  transform-origin: 50% 7px;
+  animation: clockHandSweep 1s linear infinite;
+}
+@keyframes clockHandSweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
 
 </style>
 </head>
 <body>
-       
+       <div id="appLoadingOverlay" class="app-loading-overlay hidden">
+  <div class="app-loading-box">
+    <span class="app-loading-clock"></span>
+    <span id="appLoadingText">Loading…</span>
+  </div>
+</div>
+
 <header>
   <div class="top" style="display:flex;justify-content:space-between;align-items:center;padding:10px 15px;">
     <div style="display:flex;align-items:center;gap:10px;">
@@ -948,7 +1001,8 @@ header .top .brand{white-space:normal!important;line-height:1.15}
       </div>
       <div class="panel cs-panel">
         <label for="csDate">Date</label>
-        <input type="date" id="csDate" onchange="renderCollectionSummary()">
+        <input type="date" id="csDate" onchange="showAppLoading('Loading…');setTimeout(()=>{renderCollectionSummary();hideAppLoading(180);},60)">
+
         <div class="cs-shift-row">
           <button type="button" id="csAllBtn" class="primary" onclick="setCsShift('All')">All</button>
           <button type="button" id="csMorningBtn" class="secondary" onclick="setCsShift('Morning')">AM / Morning</button>
@@ -1684,6 +1738,23 @@ function showToast(message) {
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 2500);
 }
+let appLoadingTimer = null;
+
+function showAppLoading(text = 'Loading…') {
+  clearTimeout(appLoadingTimer);
+  const overlay = $('appLoadingOverlay');
+  const label = $('appLoadingText');
+  if (label) label.textContent = text;
+  if (overlay) overlay.classList.remove('hidden');
+}
+
+function hideAppLoading(delay = 200) {
+  clearTimeout(appLoadingTimer);
+  appLoadingTimer = setTimeout(() => {
+    const overlay = $('appLoadingOverlay');
+    if (overlay) overlay.classList.add('hidden');
+  }, delay);
+}
 
 function saveSettings() {
   const dairyName = $('dairyName').value.trim();
@@ -2027,9 +2098,14 @@ function openCollectionTab(sectionId, button, options = {}) {
     if (typeof dashboard === 'function') dashboard();
   }
   if (targetId === 'collectionSummary') {
-    const d = $('csDate'); if (d && !d.value) d.value = $('milkDate')?.value || new Date().toISOString().slice(0,10);
+  showAppLoading('Loading…');
+  const d = $('csDate'); if (d && !d.value) d.value = $('milkDate')?.value || new Date().toISOString().slice(0,10);
+  setTimeout(() => {
     renderCollectionSummary();
-  }
+    hideAppLoading(180);
+  }, 60);
+}
+
 
   document.querySelectorAll('.collection-tabs button').forEach(btn => btn.classList.remove('active'));
   if (button) button.classList.add('active');
@@ -2600,10 +2676,14 @@ function openGlobalRateSettings() {
 
   if (radio) radio.checked = true;
 
+  showAppLoading('Loading…');
+setTimeout(() => {
   renderRateSlots();
   renderRateChartTable();
   show('rateSettings');
-}
+  hideAppLoading(200);
+}, 60);
+
 function openCustRateSettings(code) {
   openDropdownCode = null;
   currentRateTargetCustomer = code;
@@ -2623,10 +2703,14 @@ function openCustRateSettings(code) {
   const radio = document.querySelector(`input[name="rateBasedOn"][value="${chart}"]`);
   if (radio) radio.checked = true;
 
+  showAppLoading('Loading…');
+setTimeout(() => {
   renderRateSlots();
   renderRateChartTable();
   show('rateSettings');
-}
+  hideAppLoading(200);
+}, 60);
+
 
 function openLeaderRateChanger() {
   updateCustomerOptions();
@@ -3742,13 +3826,18 @@ function showTotalCollection() {
 
 let csShift = 'All';
 function setCsShift(value) {
+  showAppLoading('Loading…');
   csShift = value;
   ['All','Morning','Evening'].forEach(v => {
     const id = v === 'All' ? 'csAllBtn' : v === 'Morning' ? 'csMorningBtn' : 'csEveningBtn';
     const b = $(id); if (b) b.className = v === value ? 'primary' : 'secondary';
   });
-  renderCollectionSummary();
+  setTimeout(() => {
+    renderCollectionSummary();
+    hideAppLoading(180);
+  }, 60);
 }
+
 function renderCollectionSummary() {
   const dateEl = $('csDate'); if (!dateEl) return;
   const date = dateEl.value;
