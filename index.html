@@ -1000,8 +1000,16 @@ header .top .brand{white-space:normal!important;line-height:1.15}
         <div class="section-title">Collection Summary</div>
       </div>
       <div class="panel cs-panel">
-        <label for="csDate">Date</label>
-        <input type="date" id="csDate" onchange="showAppLoading('Loading…');setTimeout(()=>{renderCollectionSummary();hideAppLoading(180);},60)">
+        <label>Date</label>
+<div class="milk-date-nav">
+  <button type="button" aria-label="Previous date" onclick="changeCsDate(-1)">‹</button>
+  <label class="milk-date-display" for="csDate">
+    <span id="csDateLabel"></span>
+    <input type="date" id="csDate" onchange="onCsDateChange()">
+  </label>
+  <button type="button" aria-label="Next date" onclick="changeCsDate(1)">›</button>
+</div>
+
 
         <div class="cs-shift-row">
           <button type="button" id="csAllBtn" class="primary" onclick="setCsShift('All')">All</button>
@@ -3061,14 +3069,23 @@ function saveRateSlot() {
 
 function selectRateChart(chartName) {
   selectedRateChart = chartName;
-  updateMilkQualityInput(chartName);
-  renderRateChartTable();
-  renderRateSlots();
   if (!currentRateTargetCustomer) {
     localStorage.setItem('rajput_rate_chart', chartName);
   }
-  calculateMilkRates();
+  showAppLoading('Loading…');
+  setTimeout(() => {
+    if (!currentRateTargetCustomer) {
+      window.location.reload();
+    } else {
+      updateMilkQualityInput(chartName);
+      renderRateChartTable();
+      renderRateSlots();
+      calculateMilkRates();
+      hideAppLoading(180);
+    }
+  }, 300);
 }
+
 
 function renderRateChartTable() {
   const box = $('rateChartTable');
@@ -3800,8 +3817,33 @@ function setCsShift(value) {
     hideAppLoading(180);
   }, 60);
 }
+function updateCsDateLabel() {
+  const input = $('csDate');
+  const label = $('csDateLabel');
+  if (input && label) label.textContent = formatMilkDateLabel(input.value);
+}
+
+function changeCsDate(days) {
+  const input = $('csDate');
+  if (!input) return;
+  const [y, m, d] = (input.value || today).split('-').map(Number);
+  const date = new Date(y, m - 1, d + days);
+  input.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  onCsDateChange();
+}
+
+function onCsDateChange() {
+  updateCsDateLabel();
+  showAppLoading('Loading…');
+  setTimeout(() => {
+    renderCollectionSummary();
+    hideAppLoading(180);
+  }, 60);
+}
 
 function renderCollectionSummary() {
+  updateCsDateLabel();
+
   const dateEl = $('csDate'); if (!dateEl) return;
   const date = dateEl.value;
   const rows = entries.filter(e => e.date === date && (csShift === 'All' || (e.shift || 'Morning') === csShift));
