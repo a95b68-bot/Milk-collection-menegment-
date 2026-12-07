@@ -3077,17 +3077,12 @@ function selectRateChart(chartName) {
   }
   showAppLoading('Loading…');
   setTimeout(() => {
-    if (!currentRateTargetCustomer) {
-      sessionStorage.setItem('rajput_reopen_rate_settings', '1');
-      window.location.reload();
-    } else {
-      updateMilkQualityInput(chartName);
-      renderRateChartTable();
-      renderRateSlots();
-      calculateMilkRates();
-      hideAppLoading(180);
-    }
-  }, 800);
+    updateMilkQualityInput(chartName);
+    renderRateSlots();
+    renderRateChartTable();
+    calculateMilkRates();
+    hideAppLoading(180);
+  }, 250);
 }
 
 
@@ -5174,10 +5169,6 @@ if (bottomNav && $('home') && !$('home').classList.contains('hidden')) {
   if (radio) radio.checked = true;
     setMilkShift(shift);
   dashboard();
-  if (sessionStorage.getItem('rajput_reopen_rate_settings') === '1') {
-    sessionStorage.removeItem('rajput_reopen_rate_settings');
-    openGlobalRateSettings();
-  }
 
 };
 </script>
