@@ -2925,6 +2925,25 @@ if (isFatClr) {
 
   calculateMilkRates();
 }
+function formatOneDecimalInput(el, fallback) {
+  if (!el) return;
+  const raw = String(el.value ?? '').trim();
+  const num = raw === '' ? Number(fallback) : Number(raw);
+  if (Number.isFinite(num)) {
+    el.value = num.toFixed(1);
+  }
+}
+
+function applySlotDecimalFormatting() {
+  formatOneDecimalInput($('onlyFatRatioTop'), 6.0);
+  formatOneDecimalInput($('onlyFatRatioBottom'), 6.5);
+  formatOneDecimalInput($('slot1Min'), 2.5);
+  formatOneDecimalInput($('slot1Max'), 6.5);
+  formatOneDecimalInput($('slot2Min'), 6.6);
+  formatOneDecimalInput($('slot2Max'), 15.0);
+  formatOneDecimalInput($('slot3Min'), 20.0);
+  formatOneDecimalInput($('slot3Max'), 30.0);
+}
 
 function openRateEditor() {
   const isFatClr = selectedRateChart === 'Fat/CLR';
@@ -2970,6 +2989,8 @@ if (onlyFatPanel) onlyFatPanel.style.display = isOnlyFat ? '' : 'none';
     $('slot2Max').value = s2.max ?? 15.0;
     $('slot2FatRate').value = s2.fatRate ?? 544.61;
     $('slot2SnfRate').value = s2.snfRate ?? 277.76;
+      applySlotDecimalFormatting();
+
   }
 }
 
