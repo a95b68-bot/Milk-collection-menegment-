@@ -3684,8 +3684,10 @@ function editMilkEntry(id) {
   if ($('milkRate')) $('milkRate').value = e.rate;
   if ($('milkTotal')) $('milkTotal').value = e.amount;
 
-  openCollectionTab('milkCollection');
+    // Pehle sab values set karein, phir { preserveForm: true } ke saath tab kholein:
+  openCollectionTab('milkCollection', null, { preserveForm: true });
   showToast('Entry edit ke liye load ho gayi hai!');
+
 }
 
 
