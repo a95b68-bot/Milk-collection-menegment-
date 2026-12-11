@@ -1675,16 +1675,44 @@ window.loadDairyCloudData = async function () {
       .get();
 
     if (!doc.exists) {
-      // Naya Firebase UID: pichhle account ka shared LocalStorage data bilkul na dikhayein.
-      customers = [];
-      entries = [];
-      advanceEntries = [];
-      securityAdvanceEntries = [];
-      Object.keys(localStorage).filter(key => key.startsWith('rajput_')).forEach(key => localStorage.removeItem(key));
-      localStorage.setItem('rajput_customers', '[]');
-      localStorage.setItem('rajput_entries', '[]');
-      localStorage.setItem('rajput_advance_entries', '[]');
-      localStorage.setItem('rajput_security_advance_entries', '[]');
+  // Purane local data ka backup banayein.
+  const backupKey = 'rajput_local_backup_before_cloud_reset_' + uid;
+
+  if (!localStorage.getItem(backupKey)) {
+    const localBackup = {};
+
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('rajput_'))
+      .forEach(key => {
+        localBackup[key] = localStorage.getItem(key);
+      });
+
+    if (Object.keys(localBackup).length > 0) {
+      localStorage.setItem(
+        backupKey,
+        JSON.stringify({
+          savedAt: new Date().toISOString(),
+          data: localBackup
+        })
+      );
+      console.log('Local dairy data backup created.');
+    }
+  }
+
+  // Naye Firebase account ko purane account ka data na dikhayein.
+  customers = [];
+  entries = [];
+  advanceEntries = [];
+  securityAdvanceEntries = [];
+
+  Object.keys(localStorage)
+    .filter(key => key.startsWith('rajput_') && key !== backupKey)
+    .forEach(key => localStorage.removeItem(key));
+
+  localStorage.setItem('rajput_customers', '[]');
+  localStorage.setItem('rajput_entries', '[]');
+  localStorage.setItem('rajput_advance_entries', '[]');
+  localStorage.setItem('rajput_security_advance_entries', '[]');
       if (typeof updateCustomerOptions === 'function') updateCustomerOptions();
       if (typeof renderCustomers === 'function') renderCustomers();
       if (typeof populateReportCustomers === 'function') populateReportCustomers();
