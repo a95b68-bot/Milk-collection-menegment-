@@ -782,9 +782,6 @@ header .top .brand{white-space:normal!important;line-height:1.15}
           <span id="dashboardBuyerCount">0</span> Active Buyer
         </div>
       </div>
-  
-    
-    </div>
 
     <div class="dashboard-switch">
       <button id="collectionModeBtn" class="active" type="button" onclick="setDashboardMode('Collection', this)">Collection</button>
@@ -4338,7 +4335,7 @@ function makeReport() {
 
   if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Shift')}${rTh('Liter')}${rTh('Fat')}${rTh('CLR')}${rTh('Rate')}${rTh('Amount')}</tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr>${rTd(escapeHtml(e.date||''))}${rTd(escapeHtml(e.name||''))}${rTd(escapeHtml(e.shift||''))}${rTd(Number(e.qty||0).toFixed(2))}${rTd(Number(e.fat||0).toFixed(1))}${rTd(Number(e.clr||0).toFixed(2))}${rTd('₹'+Number(e.rate||0).toFixed(2))}${rTd('₹'+Number(e.amount||0).toFixed(2))}</tr>`).join(''):`<tr>${rTd('No milk records in this date range.','colspan="8"')}</tr>`}</tbody></table>`;
   if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(escapeHtml(a.type||''))}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
-  if(selectedSections.includes('security')||selectedSections.includes('bill')||selectedSections.includes('advance'))html+=`<h3>Security Advance</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(a.type==='Give'?'Given':'Deducted')}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No security advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
+if (selectedSections.includes('security'))html+=`<h3>Security Advance</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(a.type==='Give'?'Given':'Deducted')}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No security advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
 
   html+='</div><div class="report-export-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="primary" onclick="downloadReportPDF()">⬇ Download PDF</button><button type="button" class="secondary" onclick="shareReportPDF()">↗ Share PDF / WhatsApp</button><button type="button" class="secondary" onclick="printReport()">🖨 Print</button></div>';
   $('reportResult').innerHTML=html;
@@ -4996,17 +4993,17 @@ async function createReferencePdfBlob(sourceElement, type) {
     thead.style.setProperty('display', 'table-header-group', 'important');
   });
 
-  const holder = document.createElement('div');
+   const holder = document.createElement('div');
   holder.setAttribute('aria-hidden', 'true');
   holder.style.cssText =
-    `position:fixed;left:0;top:0;width:${targetWidth}px;z-index:-2147483000;` +
+    `position:fixed;left:-10000px;top:0;width:${targetWidth}px;z-index:-2147483000;` +
     `opacity:1;pointer-events:none;background:#ffffff;overflow:visible;`;
   holder.appendChild(clone);
   document.body.appendChild(holder);
 
   try {
     const options = {
-      margin: [6, 6, 6, 6],
+      margin: [5, 5, 5, 5],
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: {
         scale: 1.5,
@@ -5019,9 +5016,9 @@ async function createReferencePdfBlob(sourceElement, type) {
         logging: false
       },
       jsPDF: { unit: 'mm', format: 'a4', orientation: isReport ? 'landscape' : 'portrait' },
-
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'thead', 'h2', 'h3', 'h4'] }
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h2', 'h3', 'h4'] }
     };
+
     return await html2pdf().set(options).from(clone).outputPdf('blob');
   } finally {
     holder.remove();
