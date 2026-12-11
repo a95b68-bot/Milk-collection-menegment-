@@ -1564,7 +1564,7 @@ function persist() {
 }
 let dairyCloudReady = false;
 let dairyCloudSaveTimer = null;
-
+let dairyCloudRetryCount = 0;
 window.queueDairyCloudSave = function () {
   clearTimeout(dairyCloudSaveTimer);
 
