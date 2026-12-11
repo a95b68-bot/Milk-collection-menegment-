@@ -3958,7 +3958,7 @@ function makeBill(options = null) {
   const paidAdvances = custAdvances.filter(a => a.type === 'Pay');
   const receivedAdvances = custAdvances.filter(a => a.type === 'Receive');
 
-  const custSecurity = leaderPreview ? [] :
+   const custSecurity = leaderPreview ? [] :
     securityAdvanceEntries.filter(a => String(a.code) === String(code) && a.date >= from && a.date <= to);
   const securityGivenList = custSecurity.filter(a => a.type === 'Give');
   const securityDeductedList = custSecurity.filter(a => a.type === 'Deduct');
@@ -3970,9 +3970,17 @@ function makeBill(options = null) {
   const totalAdvanceReceived = receivedAdvances.reduce((s, a) => s + Number(a.amount || 0), 0);
   const totalSecurityGiven = securityGivenList.reduce((s, a) => s + Number(a.amount || 0), 0);
   const totalSecurityDeducted = securityDeductedList.reduce((s, a) => s + Number(a.amount || 0), 0);
+
+  const allCustSecurity = leaderPreview ? [] :
+    securityAdvanceEntries.filter(a => String(a.code) === String(code) && a.date <= to);
+  const securityBalance = allCustSecurity.reduce(
+    (sum, a) => sum + (a.type === 'Give' ? Number(a.amount || 0) : -Number(a.amount || 0)),
+    0
+  );
+
+  const lastDue = leaderPreview ? 0 : customerBalanceBeforeDate(code, from, fromShift);
   const currentPeriodBalance = totalA - totalAdvancePaid + totalAdvanceReceived - totalSecurityDeducted;
-  const previousBalance = leaderPreview ? 0 : customerBalanceBeforeDate(code, from, fromShift);
-  const netPayable = previousBalance + currentPeriodBalance;
+  const netPayable = lastDue + currentPeriodBalance;
 
   const uniqueDates = Array.from(new Set(rows.map(r => r.date).filter(Boolean)));
   const dayCount = uniqueDates.length || 1;
@@ -4150,7 +4158,47 @@ function makeBill(options = null) {
 
   html += renderSubLedger('Advance Paid', paidAdvances);
   html += renderSubLedger('Advance Received', receivedAdvances);
-  html += renderSubLedger('Security Advance', custSecurity, true);
+    const renderSecurityLedger = (list) => {
+    const netSec = list.reduce(
+      (s, a) => s + (a.type === 'Give' ? Number(a.amount || 0) : -Number(a.amount || 0)),
+      0
+    );
+    let t = `<h4 style="margin:10px 0 5px; font-size:14px;">Security Advance</h4>
+      <div style="border:1px solid #ccc; overflow:hidden; margin-bottom:12px;">
+        <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:center;">
+          <thead>
+            <tr style="background:#f4f4f4;">
+              <th style="border:1px solid #ccc; padding:6px;">Date</th>
+              <th style="border:1px solid #ccc; padding:6px;">Type</th>
+              <th style="border:1px solid #ccc; padding:6px;">Amount</th>
+              <th style="border:1px solid #ccc; padding:6px;">Remark</th>
+            </tr>
+          </thead>
+          <tbody>`;
+    if (list.length) {
+      list.forEach(a => {
+        const isDeduct = a.type === 'Deduct';
+        const amtNum = Number(a.amount || 0);
+        t += `<tr>
+          <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.date)}</td>
+          <td style="border:1px solid #ccc; padding:5px;">${isDeduct ? 'Deducted' : 'Given'}</td>
+          <td style="border:1px solid #ccc; padding:5px;">${isDeduct ? '-' : ''}${amtNum.toFixed(2)}</td>
+          <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(a.remark || '-')}</td>
+        </tr>`;
+      });
+    } else {
+      t += `<tr><td colspan="4" style="border:1px solid #ccc; padding:6px; text-align:center;">No entries</td></tr>`;
+    }
+    t += `<tr style="background:#f4f4f4; font-weight:bold;">
+      <td style="border:1px solid #ccc; padding:5px;" colspan="2">Net Security</td>
+      <td style="border:1px solid #ccc; padding:5px;">${netSec.toFixed(2)}</td>
+      <td style="border:1px solid #ccc; padding:5px;"></td>
+    </tr></tbody></table></div>`;
+    return t;
+  };
+
+  html += renderSecurityLedger(custSecurity);
+
 
   html += `</div>
           <div style="display:flex;gap:10px;margin-top:12px;">
