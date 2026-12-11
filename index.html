@@ -1851,14 +1851,35 @@ function saveSettings() {
 }
 
 function backup() {
+  const allSettings = {};
+
+  // App ki sabhi rajput_ settings ka backup
+  Object.keys(localStorage)
+    .filter(key =>
+      key.startsWith('rajput_') &&
+      !key.startsWith('rajput_local_backup_before_cloud_reset_')
+    )
+    .forEach(key => {
+      allSettings[key] = localStorage.getItem(key);
+    });
+
   const data = {
     customers: customers,
     entries: entries,
     advanceEntries: advanceEntries,
     securityAdvanceEntries: securityAdvanceEntries,
+
+    // Sabhi global aur customer-related settings
+    settings: allSettings,
+
+    // Purane backup format ki compatibility
     defaultRate: localStorage.getItem('rajput_default_rate'),
     rateChart: localStorage.getItem('rajput_rate_chart'),
-    slotRates: JSON.parse(localStorage.getItem('rajput_slot_rates') || '[]'),
+
+    slotRates: JSON.parse(
+      localStorage.getItem('rajput_slot_rates') || '[]'
+    ),
+
     customerRates: (() => {
       const obj = {};
       customers.forEach(c => {
@@ -1866,74 +1887,150 @@ function backup() {
       });
       return obj;
     })(),
+
     backupDate: new Date().toISOString()
   };
 
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: 'application/json' }
+  );
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = 'Rajput_Dairy_Backup.json';
   a.click();
-  URL.revokeObjectURL(url);
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
   alert('Backup download ho gaya!');
 }
 
 function restore() {
   const fileInput = document.getElementById('restoreFile');
   const file = fileInput.files[0];
+
   if (!file) {
     alert('Pehle backup JSON file select karein.');
     return;
   }
+
   const reader = new FileReader();
+
   reader.onload = function () {
     try {
       const data = JSON.parse(reader.result);
-      if (!data || !Array.isArray(data.customers) || !Array.isArray(data.entries)) {
-        throw new Error('Invalid backup');
+
+      // Main data validation
+      if (
+        !data ||
+        !Array.isArray(data.customers) ||
+        !Array.isArray(data.entries) ||
+        (data.advanceEntries != null &&
+          !Array.isArray(data.advanceEntries)) ||
+        (data.securityAdvanceEntries != null &&
+          !Array.isArray(data.securityAdvanceEntries))
+      ) {
+        throw new Error('Invalid backup data');
       }
+
+      // Settings validation
+      if (
+        data.settings != null &&
+        (typeof data.settings !== 'object' ||
+          Array.isArray(data.settings))
+      ) {
+        throw new Error('Invalid backup settings');
+      }
+
       if (!confirm('Purana data replace karke backup restore karein?')) {
         return;
       }
 
-      customers = data.customers || [];
-      entries = data.entries || [];
-      advanceEntries = data.advanceEntries || [];
-      securityAdvanceEntries = data.securityAdvanceEntries || [];
+      // Restore all dairy records
+      customers = data.customers;
+      entries = data.entries;
+      advanceEntries = Array.isArray(data.advanceEntries)
+        ? data.advanceEntries
+        : [];
+      securityAdvanceEntries = Array.isArray(data.securityAdvanceEntries)
+        ? data.securityAdvanceEntries
+        : [];
 
-      if (data.defaultRate != null && data.defaultRate !== undefined) {
-        localStorage.setItem('rajput_default_rate', data.defaultRate);
-      }
-
-      if (data.rateChart) {
-        localStorage.setItem('rajput_rate_chart', data.rateChart);
-      }
-
-      if (Array.isArray(data.slotRates) && data.slotRates.length) {
-        localStorage.setItem('rajput_slot_rates', JSON.stringify(data.slotRates));
-      }
-
-      if (data.customerRates && typeof data.customerRates === 'object') {
-        customers.forEach(c => {
-          if (data.customerRates[c.code]) c.rateSettings = data.customerRates[c.code];
+      // Restore all saved app settings
+      if (data.settings) {
+        Object.entries(data.settings).forEach(([key, value]) => {
+          if (
+            key.startsWith('rajput_') &&
+            !key.startsWith('rajput_local_backup_before_cloud_reset_') &&
+            value !== null &&
+            value !== undefined
+          ) {
+            localStorage.setItem(key, String(value));
+          }
         });
       }
 
+      // Old backup format compatibility
+      if (data.defaultRate !== null &&
+          data.defaultRate !== undefined) {
+        localStorage.setItem(
+          'rajput_default_rate',
+          String(data.defaultRate)
+        );
+      }
+
+      if (data.rateChart !== null &&
+          data.rateChart !== undefined) {
+        localStorage.setItem(
+          'rajput_rate_chart',
+          String(data.rateChart)
+        );
+      }
+
+      if (Array.isArray(data.slotRates)) {
+        localStorage.setItem(
+          'rajput_slot_rates',
+          JSON.stringify(data.slotRates)
+        );
+      }
+
+      // Restore customer-specific rates
+      if (
+        data.customerRates &&
+        typeof data.customerRates === 'object' &&
+        !Array.isArray(data.customerRates)
+      ) {
+        customers.forEach(c => {
+          if (data.customerRates[c.code]) {
+            c.rateSettings = data.customerRates[c.code];
+          }
+        });
+      }
+
+      // Save restored data locally and sync to Firebase
       persist();
+
       loadSettings();
       updateCustomerOptions();
       renderCustomers();
       renderAdvances();
       dashboard();
       renderMilkEntries();
+
+      alert('Backup successfully restore ho gaya!');
       location.reload();
+
     } catch (error) {
+      console.error('Backup restore error:', error);
       alert('Backup file sahi nahi hai ya read nahi ho payi.');
     }
   };
+
   reader.readAsText(file);
 }
+
 
 let __appHistoryRestore = false;
 
@@ -2684,13 +2781,23 @@ function toggleCustStatus(code) {
 function deleteCustomer(code) {
   const customer = customers.find(c => String(c.code) === String(code));
   if (!customer) return;
+
   const milkCount = entries.filter(e => String(e.code) === String(code)).length;
   const advanceCount = advanceEntries.filter(a => String(a.code) === String(code)).length;
-  const message = `${customer.name || code} ko delete karne par uski ${milkCount} milk entries aur ${advanceCount} advance records bhi hamesha ke liye delete ho jayenge.\n\nKya aap sure hain?`;
+  const securityCount = securityAdvanceEntries.filter(
+    a => String(a.code) === String(code)
+  ).length;
+
+  const message = `${customer.name || code} ko delete karne par uski ${milkCount} milk entries, ${advanceCount} advance records aur ${securityCount} security advance records bhi hamesha ke liye delete ho jayenge.\n\nKya aap sure hain?`;
+
   if (confirm(message)) {
     customers = customers.filter(c => String(c.code) !== String(code));
     entries = entries.filter(e => String(e.code) !== String(code));
     advanceEntries = advanceEntries.filter(a => String(a.code) !== String(code));
+    securityAdvanceEntries = securityAdvanceEntries.filter(
+      a => String(a.code) !== String(code)
+    );
+
     persist();
     renderCustomers();
     updateCustomerOptions();
