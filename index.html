@@ -1596,12 +1596,15 @@ window.queueDairyCloudSave = function () {
           entries: entries,
           advanceEntries: advanceEntries,
           securityAdvanceEntries: securityAdvanceEntries,
-          settings: Object.keys(localStorage)
-            .filter(key => key.startsWith('rajput_'))
-            .reduce((obj, key) => {
-              obj[key] = localStorage.getItem(key);
-              return obj;
-            }, {}),
+         settings: Object.keys(localStorage)
+  .filter(key =>
+    key.startsWith('rajput_') &&
+    !key.startsWith('rajput_local_backup_before_cloud_reset_')
+  )
+  .reduce((obj, key) => {
+    obj[key] = localStorage.getItem(key);
+    return obj;
+  }, {}),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
