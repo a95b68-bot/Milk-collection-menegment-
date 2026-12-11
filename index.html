@@ -4320,7 +4320,10 @@ function makeReport() {
   const advancePaid=paidAdvances.reduce((sum,a)=>sum+Number(a.amount||0),0),advanceReceived=receivedAdvances.reduce((sum,a)=>sum+Number(a.amount||0),0);
   const scopedSecurity=securityAdvanceEntries.filter(a=>a.date>=from&&a.date<=to&&(scope==='Dairy'||String(a.code)===String(customerCode)));
   const securityDeducted=scopedSecurity.filter(a=>a.type==='Deduct').reduce((sum,a)=>sum+Number(a.amount||0),0),securityGiven=scopedSecurity.filter(a=>a.type==='Give').reduce((sum,a)=>sum+Number(a.amount||0),0);
-  const netPayable=milkAmount-advancePaid+advanceReceived-securityDeducted;
+    const previousBalance = (scope === 'Customer' && customerCode)
+    ? customerBalanceBeforeDate(customerCode, from, 'Morning')
+    : 0;
+  const netPayable = previousBalance + milkAmount - advancePaid + advanceReceived - securityDeducted;
   const selectedSections=Array.from(document.querySelectorAll('input[name="reportSection"]:checked')).map(x=>x.value);
   if(!selectedSections.length){alert('Kam se kam ek report section select karein.');return;}
   const dairyName=localStorage.getItem('rajput_dairy_name')||'Rajput Dairy Milk';
@@ -4329,8 +4332,10 @@ function makeReport() {
     const rTblStart = `<table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center;margin-bottom:10px;">`;
   const rTh = (txt, extra='') => `<th style="border:1px solid #ccc;padding:5px;background:#f4f4f4;${extra}">${txt}</th>`;
   const rTd = (txt, extra='') => `<td style="border:1px solid #ccc;padding:5px;${extra}">${txt}</td>`;
+    if (selectedSections.includes('bill')) {
+    html += `<h3>Bill Summary</h3>${rTblStart}<thead><tr>${rTh('Previous Balance')}${rTh('Milk Amount')}${rTh('Advance Paid')}${rTh('Advance Received')}${rTh('Security Given')}${rTh('Security Deducted')}${rTh('Net Payable')}</tr></thead><tbody><tr>${rTd('₹' + previousBalance.toFixed(2))}${rTd('₹' + milkAmount.toFixed(2))}${rTd('₹' + advancePaid.toFixed(2))}${rTd('₹' + advanceReceived.toFixed(2))}${rTd('₹' + securityGiven.toFixed(2))}${rTd('₹' + securityDeducted.toFixed(2))}${rTd('<strong>₹' + netPayable.toFixed(2) + '</strong>')}</tr></tbody></table>`;
+  }
 
-  if(selectedSections.includes('bill'))html+=`<h3>Bill Summary</h3>${rTblStart}<thead><tr>${rTh('Total Milk')}${rTh('Milk Amount')}${rTh('Advance Paid')}${rTh('Advance Received')}${rTh('Security Given')}${rTh('Security Deducted')}${rTh('Net Payable')}</tr></thead><tbody><tr>${rTd(totalMilk.toFixed(2)+' L')}${rTd('₹'+milkAmount.toFixed(2))}${rTd('₹'+advancePaid.toFixed(2))}${rTd('₹'+advanceReceived.toFixed(2))}${rTd('₹'+securityGiven.toFixed(2))}${rTd('₹'+securityDeducted.toFixed(2))}${rTd('<strong>₹'+netPayable.toFixed(2)+'</strong>')}</tr></tbody></table>`;
   if(selectedSections.includes('milk'))html+=`<h3>Milk Detail</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Shift')}${rTh('Liter')}${rTh('Fat')}${rTh('CLR')}${rTh('Rate')}${rTh('Amount')}</tr></thead><tbody>${reportEntries.length?reportEntries.map(e=>`<tr>${rTd(escapeHtml(e.date||''))}${rTd(escapeHtml(e.name||''))}${rTd(escapeHtml(e.shift||''))}${rTd(Number(e.qty||0).toFixed(2))}${rTd(Number(e.fat||0).toFixed(1))}${rTd(Number(e.clr||0).toFixed(2))}${rTd('₹'+Number(e.rate||0).toFixed(2))}${rTd('₹'+Number(e.amount||0).toFixed(2))}</tr>`).join(''):`<tr>${rTd('No milk records in this date range.','colspan="8"')}</tr>`}</tbody></table>`;
   if(selectedSections.includes('payment')||selectedSections.includes('advance'))html+=`<h3>Advance Payment</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${reportAdvances.length?reportAdvances.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(escapeHtml(a.type||''))}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
   if(selectedSections.includes('security')||selectedSections.includes('bill')||selectedSections.includes('advance'))html+=`<h3>Security Advance</h3>${rTblStart}<thead><tr>${rTh('Date')}${rTh('Customer')}${rTh('Type')}${rTh('Amount')}${rTh('Remark')}</tr></thead><tbody>${scopedSecurity.length?scopedSecurity.map(a=>`<tr>${rTd(escapeHtml(a.date||''))}${rTd(escapeHtml(a.name||'')+' ('+escapeHtml(a.code||'')+')')}${rTd(a.type==='Give'?'Given':'Deducted')}${rTd('₹'+Number(a.amount||0).toFixed(2))}${rTd(escapeHtml(a.remark||'-'))}</tr>`).join(''):`<tr>${rTd('No security advance records in this date range.','colspan="5"')}</tr>`}</tbody></table>`;
@@ -4340,7 +4345,6 @@ function makeReport() {
   updateReportDateLabel(from,to);
   downloadReportPDF();
 }
-
 
 function openAdvanceForm() {
   refreshAdvanceCustomerOptions();
