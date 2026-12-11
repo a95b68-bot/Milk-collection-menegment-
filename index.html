@@ -4034,7 +4034,7 @@ function makeBill(options = null) {
 
     <div class="bill-table-scroll" style="border:1px solid #ccc; overflow-x:auto; overflow-y:visible; margin-bottom:14px; max-width:100%;">
       <table style="width:100%; min-width:720px; border-collapse:collapse; font-size:11px; text-align:center;">
-        <thead>
+              <thead>
           <tr style="background:#f4f4f4;">
             <th style="border:1px solid #ccc; padding:6px;">Last Due</th>
             <th style="border:1px solid #ccc; padding:6px;">Milk Amount</th>
@@ -4042,20 +4042,20 @@ function makeBill(options = null) {
             <th style="border:1px solid #ccc; padding:6px;">Advance Received</th>
             <th style="border:1px solid #ccc; padding:6px;">Security Given</th>
             <th style="border:1px solid #ccc; padding:6px;">Security Deducted</th>
-            <th style="border:1px solid #ccc; padding:6px;">Previous Balance</th>
+            <th style="border:1px solid #ccc; padding:6px;">Security Balance</th>
             <th style="border:1px solid #ccc; padding:6px;">Current Period</th>
             <th style="border:1px solid #ccc; padding:6px;">Closing Balance</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td style="border:1px solid #ccc; padding:6px;">${previousBalance.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${lastDue.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${totalA.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${totalAdvancePaid.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${totalAdvanceReceived.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${totalSecurityGiven.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${totalSecurityDeducted.toFixed(2)}</td>
-            <td style="border:1px solid #ccc; padding:6px;">${previousBalance.toFixed(2)}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${securityBalance.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px;">${currentPeriodBalance.toFixed(2)}</td>
             <td style="border:1px solid #ccc; padding:6px; font-weight:bold;">${balanceLabel(netPayable)}</td>
           </tr>
@@ -4064,8 +4064,9 @@ function makeBill(options = null) {
     </div>
 
     <h4 style="margin:10px 0 4px; font-size:14px;">Milk Detail</h4>
-    <p style="font-size:11px; margin:0 0 4px;">Payable: <strong>${previousBalance.toFixed(2)}</strong> (Last Due) + <strong>${totalA.toFixed(2)}</strong> (Milk Amount) - <strong>${totalAdvancePaid.toFixed(2)}</strong> (Advance Paid) + <strong>${totalAdvanceReceived.toFixed(2)}</strong> (Advance Received) - <strong>${totalSecurityDeducted.toFixed(2)}</strong> (Security Deducted) = <strong>${netPayable.toFixed(2)}</strong></p>
-    <p style="font-size:11px; margin:0 0 10px;">Total Milk: <strong>${totalQ.toFixed(2)} L</strong> &nbsp;|&nbsp; Total Amount: <strong>${totalA.toFixed(2)}</strong> &nbsp;|&nbsp; Avg. Milk: <strong>${avgMilkPerDay.toFixed(2)} L/Day</strong> &nbsp;|&nbsp; Avg. Amount: <strong>${avgAmtPerDay.toFixed(2)}/Day</strong> &nbsp;|&nbsp; Avg. Rate: <strong>${avgRate.toFixed(2)}</strong></p>
+    <p style="font-size:11px; margin:0 0 4px;">Payable: <strong>${lastDue.toFixed(2)}</strong> (Last Due) + <strong>${currentPeriodBalance.toFixed(2)}</strong> (Current Period: Milk ${totalA.toFixed(2)} − Adv Paid ${totalAdvancePaid.toFixed(2)} + Adv Rec ${totalAdvanceReceived.toFixed(2)} − Sec Ded ${totalSecurityDeducted.toFixed(2)}) = <strong>${netPayable.toFixed(2)}</strong> (${balanceLabel(netPayable)})</p>
+
+      <p style="font-size:11px; margin:0 0 10px;">Total Milk: <strong>${totalQ.toFixed(2)} L</strong> &nbsp;|&nbsp; Total Amount: <strong>${totalA.toFixed(2)}</strong> &nbsp;|&nbsp; Avg. Milk: <strong>${avgMilkPerDay.toFixed(2)} L/Day</strong> &nbsp;|&nbsp; Avg. Amount: <strong>${avgAmtPerDay.toFixed(2)}/Day</strong> &nbsp;|&nbsp; Avg. Rate: <strong>${avgRate.toFixed(2)}</strong></p>
 
     <div class="bill-table-scroll" style="border:1px solid #ccc; overflow-x:auto; overflow-y:visible; margin-bottom:14px; max-width:100%;">
       <table style="width:100%; min-width:740px; border-collapse:collapse; font-size:11px; text-align:center;">
