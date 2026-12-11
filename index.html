@@ -1729,7 +1729,12 @@ window.loadDairyCloudData = async function () {
     const data = doc.data();
 
     // Har UID ke settings cloud se load hon; purane account ki local settings mix na hon.
-    Object.keys(localStorage).filter(key => key.startsWith('rajput_')).forEach(key => localStorage.removeItem(key));
+    Object.keys(localStorage)
+  .filter(key =>
+    key.startsWith('rajput_') &&
+    !key.startsWith('rajput_local_backup_before_cloud_reset_')
+  )
+  .forEach(key => localStorage.removeItem(key));
     // Firebase se har account ka data alag aur safely load karein
 customers = Array.isArray(data.customers) ? data.customers : [];
 entries = Array.isArray(data.entries) ? data.entries : [];
