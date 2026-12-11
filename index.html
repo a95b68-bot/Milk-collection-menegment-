@@ -1702,10 +1702,13 @@ window.loadDairyCloudData = async function () {
 
     // Har UID ke settings cloud se load hon; purane account ki local settings mix na hon.
     Object.keys(localStorage).filter(key => key.startsWith('rajput_')).forEach(key => localStorage.removeItem(key));
-    if (Array.isArray(data.customers)) customers = data.customers;
-    if (Array.isArray(data.entries)) entries = data.entries;
-    if (Array.isArray(data.advanceEntries)) advanceEntries = data.advanceEntries;
-    if (Array.isArray(data.securityAdvanceEntries)) securityAdvanceEntries = data.securityAdvanceEntries;
+    // Firebase se har account ka data alag aur safely load karein
+customers = Array.isArray(data.customers) ? data.customers : [];
+entries = Array.isArray(data.entries) ? data.entries : [];
+advanceEntries = Array.isArray(data.advanceEntries) ? data.advanceEntries : [];
+securityAdvanceEntries = Array.isArray(data.securityAdvanceEntries)
+  ? data.securityAdvanceEntries
+  : [];
     if (data.settings && typeof data.settings === 'object') {
   Object.keys(data.settings).forEach(key => {
     localStorage.setItem(key, data.settings[key]);
