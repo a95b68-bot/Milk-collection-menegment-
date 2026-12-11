@@ -1574,15 +1574,14 @@ window.queueDairyCloudSave = function () {
         console.warn('Firebase login nahi hai. Cloud save pending.');
         return;
       }
-      // Login ke baad us UID ka cloud data load hone se pehle save na karein.
+
       if (!dairyCloudReady) {
         console.warn('Account data abhi load ho raha hai. Save roka gaya.');
         return;
       }
 
       if (typeof firebase === 'undefined' || !firebase.firestore) {
-        console.error('Firebase Firestore available nahi hai.');
-        return;
+        throw new Error('Firebase Firestore available nahi hai.');
       }
 
       const db = firebase.firestore();
@@ -1598,17 +1597,46 @@ window.queueDairyCloudSave = function () {
           advanceEntries: advanceEntries,
           securityAdvanceEntries: securityAdvanceEntries,
           settings: Object.keys(localStorage)
-  .filter(key => key.startsWith('rajput_'))
-  .reduce((obj, key) => {
-    obj[key] = localStorage.getItem(key);
-    return obj;
-  }, {}),
+            .filter(key => key.startsWith('rajput_'))
+            .reduce((obj, key) => {
+              obj[key] = localStorage.getItem(key);
+              return obj;
+            }, {}),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
+      // Save successful hone par retry counter reset
+      dairyCloudRetryCount = 0;
+
       console.log('Dairy data Firebase mein save ho gaya.');
+
     } catch (error) {
       console.error('Firebase cloud save error:', error);
+
+      // Temporary error par maximum 5 baar retry
+      if (
+        navigator.onLine &&
+        dairyCloudReady &&
+        typeof dairyAuth !== 'undefined' &&
+        dairyAuth.currentUser &&
+        dairyCloudRetryCount < 5
+      ) {
+        dairyCloudRetryCount++;
+
+        const retryDelay = Math.min(
+          3000 * Math.pow(2, dairyCloudRetryCount - 1),
+          30000
+        );
+
+        console.warn(
+          'Firebase retry ' + dairyCloudRetryCount +
+          ' in ' + retryDelay + 'ms'
+        );
+
+        dairyCloudSaveTimer = setTimeout(function () {
+          window.queueDairyCloudSave();
+        }, retryDelay);
+      }
     }
   }, 700);
 };
@@ -1772,8 +1800,13 @@ function saveSettings() {
     alert('Default Milk Rate sahi bharein.');
     return;
   }
+
   localStorage.setItem('rajput_dairy_name', dairyName);
   localStorage.setItem('rajput_default_rate', defaultRate.toString());
+
+  // Settings ko LocalStorage aur Firebase dono mein save karein
+  persist();
+
   if ($('headerDairyName')) $('headerDairyName').textContent = dairyName;
   alert('Settings successfully save ho gayi hain!');
 }
@@ -2829,11 +2862,15 @@ if (isOnlyFat) {
     } else {
       appBack();
     }
-  } else {
+    } else {
     localStorage.setItem('rajput_rate_chart', chartVal);
     localStorage.setItem('rajput_only_fat_rate', String(rate));
     localStorage.setItem('rajput_only_fat_ratio_top', String(top));
     localStorage.setItem('rajput_only_fat_ratio_bottom', String(bottom));
+
+    // Rate ko LocalStorage aur Firebase dono mein save karein
+    persist();
+
     showToast('Rate Settings Saved!');
     show('home');
   }
@@ -5331,28 +5368,38 @@ dairyDB.enablePersistence({ synchronizeTabs: true })
 
   let confirmationResult = null;
   let recaptchaVerifier = null;
+dairyAuth.onAuthStateChanged(function(user) {
+  box.style.display = user ? 'none' : 'flex';
 
-  dairyAuth.onAuthStateChanged(function(user) {
-    box.style.display = user ? 'none' : 'flex';
-    if (user) {
-  dairyCloudReady = false;
-
-  loadDairyCloudData().then(function (loaded) {
-    if (loaded === true) {
-      dairyCloudReady = true;
-      console.log('Cloud sync ready for UID:', user.uid);
-    } else {
-      dairyCloudReady = false;
-      console.error('Cloud data load confirm nahi hua; save rok diya gaya.');
-    }
-  }).catch(function (error) {
+  if (user) {
     dairyCloudReady = false;
-    console.error('Cloud load failed:', error);
-  });
-} else {
-  dairyCloudReady = false;
-}
-  });
+
+    // Firebase data load hone tak app ko lock rakhein
+    showAppLoading('आपका डेटा लोड हो रहा है...');
+
+    loadDairyCloudData().then(function (loaded) {
+      if (loaded === true) {
+        dairyCloudReady = true;
+        console.log('Cloud sync ready for UID:', user.uid);
+
+        // Data successfully load hone ke baad app kholein
+        hideAppLoading(0);
+      } else {
+        dairyCloudReady = false;
+        showAppLoading('डेटा लोड नहीं हुआ। इंटरनेट चेक करके दोबारा कोशिश करें।');
+        console.error('Cloud data load confirm nahi hua; save rok diya gaya.');
+      }
+    }).catch(function (error) {
+      dairyCloudReady = false;
+      showAppLoading('डेटा लोड नहीं हुआ। इंटरनेट चेक करके दोबारा कोशिश करें।');
+      console.error('Cloud load failed:', error);
+    });
+
+  } else {
+    dairyCloudReady = false;
+    hideAppLoading(0);
+  }
+});
 
   sendBtn.addEventListener('click', async function() {
     const number = phone.value.trim();
