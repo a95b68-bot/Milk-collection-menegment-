@@ -2329,7 +2329,23 @@ function appBack() {
   
 window.addEventListener('popstate', function(event) {
   const state = event.state;
+  if (__returnDashboardAfterEdit) {
+    __returnDashboardAfterEdit = false;
+    __appHistoryRestore = true;
 
+    show('home');
+
+    history.replaceState({
+      rajputApp: true,
+      view: 'home',
+      kind: 'page',
+      depth: 0,
+      guard: true
+    }, '', location.href);
+
+    __appHistoryRestore = false;
+    return;
+  }
   __appHistoryRestore = true;
 
   const isMilkCollectionOpen =
@@ -4115,7 +4131,9 @@ function editMilkEntry(id) {
   if ($('milkTotal')) $('milkTotal').value = e.amount;
 
     // Pehle sab values set karein, phir { preserveForm: true } ke saath tab kholein:
-  openCollectionTab('milkCollection', null, { preserveForm: true });
+  
+ openCollectionTab('milkCollection', null, { preserveForm: true });
+  __returnDashboardAfterEdit = true;
   showToast('Entry edit ke liye load ho gayi hai!');
 
 }
@@ -4841,6 +4859,7 @@ function saveAdvance() {
   const data = { date:$('advanceDate').value || today, type:currentAdvanceType, code:c.code, name:c.name || '', customerType:c.type || 'Seller', amount, remark:$('advanceRemark').value.trim() };
   if (editingAdvanceId) { const old = advanceEntries.find(x => String(x.id) === String(editingAdvanceId)); if (old) Object.assign(old,data); editingAdvanceId = null; }
   else advanceEntries.push({ id:Date.now().toString(), createdAt:Date.now(), ...data });
+ __returnDashboardAfterEdit = false;
   persist(); showAppNotice('Advance payment save ho gaya!'); show('advance');
 }
 function changeAdvanceMonth(direction) {
@@ -4856,6 +4875,7 @@ function renderAdvances() {
 }
 function editAdvance(id) {
   const a=advanceEntries.find(x=>String(x.id)===String(id)); if(!a)return;
+  __returnDashboardAfterEdit = true;
   editingAdvanceId=String(id); refreshAdvanceCustomerOptions(); $('advanceDate').value=a.date||today; $('advanceCode').value=a.code||''; $('advanceName').value=a.name||''; $('advanceCustomerType').value=a.customerType||'Seller'; $('advanceAmount').value=a.amount||''; $('advanceRemark').value=a.remark||''; setAdvanceType(a.type||'Pay'); show('advanceForm');
 }
 function deleteAdvance(id) { if(confirm('Kya aap is entry ko delete karna chahte hain?')) { advanceEntries=advanceEntries.filter(x=>String(x.id)!==String(id)); persist(); renderAdvances(); } }
@@ -4923,6 +4943,7 @@ function saveSecurityAdvance() {
   if ($('securityName')) $('securityName').value = '';
   if ($('securityDate')) $('securityDate').value = today;
   if ($('securityCancelEdit')) $('securityCancelEdit').style.display = 'none';
+  __returnDashboardAfterEdit = false;
   persist();
   renderSecurityAdvances();
   showAppNotice('Security entry save ho gayi.');
@@ -5103,6 +5124,7 @@ function renderCustomerSecurityLedger() {
 function editSecurityAdvance(id) {
   const x = securityAdvanceEntries.find(a => String(a.id) === String(id));
   if (!x) return;
+  __returnDashboardAfterEdit = true;
   editingSecurityAdvanceId = String(id);
   $('securityCode').value = x.code || '';
   $('securityName').value = x.name || '';
