@@ -2258,12 +2258,10 @@ function restore() {
     }
   };
 
-  reader.readAsText(file);
-}
-
-
+  reader.readAsText(
 let __appHistoryRestore = false;
-
+let __returnDashboardAfterEdit = false;
+  
 function __pushAppHistory(view, kind) {
   if (__appHistoryRestore || !window.history || !window.history.pushState) return;
 
@@ -3825,6 +3823,7 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   entries.push(milkEntry);
 }
   persist();
+  __returnDashboardAfterEdit = false;
   editingMilkEntryId = null;
   
   // Keep the selected date; after Morning save, move directly to Evening.
@@ -4131,9 +4130,8 @@ function editMilkEntry(id) {
   if ($('milkTotal')) $('milkTotal').value = e.amount;
 
     // Pehle sab values set karein, phir { preserveForm: true } ke saath tab kholein:
-  
- openCollectionTab('milkCollection', null, { preserveForm: true });
   __returnDashboardAfterEdit = true;
+ openCollectionTab('milkCollection', null, { preserveForm: true });
   showToast('Entry edit ke liye load ho gayi hai!');
 
 }
@@ -5139,6 +5137,7 @@ function editSecurityAdvance(id) {
 
 function cancelSecurityAdvanceEdit() {
   editingSecurityAdvanceId = null;
+  __returnDashboardAfterEdit = false;
   if ($('securityCode')) $('securityCode').value = '';
   if ($('securityName')) $('securityName').value = '';
   if ($('securityDate')) $('securityDate').value = today;
