@@ -4493,7 +4493,13 @@ function makeBill(options = null) {
     </div>
 
     <h4 style="margin:10px 0 4px; font-size:14px;">Milk Detail</h4>
-    <p style="font-size:11px; margin:0 0 4px;">Payable: <strong>${lastDue.toFixed(2)}</strong> (Last Due) + <strong>${currentPeriodBalance.toFixed(2)}</strong> (Current Period: Milk ${totalA.toFixed(2)} − Adv Paid ${totalAdvancePaid.toFixed(2)} + Adv Rec ${totalAdvanceReceived.toFixed(2)} − Sec Ded ${totalSecurityDeducted.toFixed(2)}) = <strong>${netPayable.toFixed(2)}</strong> (${balanceLabel(netPayable)})</p>
+    <p style="font-size:11px; margin:0 0 4px;">
+  Payable: <strong>${balanceLabel(netPayable)}</strong>
+  &nbsp;|&nbsp;
+  Milk Amt: <strong>${totalA.toFixed(2)}</strong>
+  &nbsp;|&nbsp;
+  Security Balance: <strong>${securityBalance.toFixed(2)}</strong>
+</p>
 
       <p style="font-size:11px; margin:0 0 10px;">Total Milk: <strong>${totalQ.toFixed(2)} L</strong> &nbsp;|&nbsp; Total Amount: <strong>${totalA.toFixed(2)}</strong> &nbsp;|&nbsp; Avg. Milk: <strong>${avgMilkPerDay.toFixed(2)} L/Day</strong> &nbsp;|&nbsp; Avg. Amount: <strong>${avgAmtPerDay.toFixed(2)}/Day</strong> &nbsp;|&nbsp; Avg. Rate: <strong>${avgRate.toFixed(2)}</strong></p>
 
