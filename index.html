@@ -2262,6 +2262,7 @@ function restore() {
 }
 let __appHistoryRestore = false;
 let __returnDashboardAfterEdit = false;
+  let __milkEditReturnView = 'collectionSummary';
   
 function __pushAppHistory(view, kind) {
   if (__appHistoryRestore || !window.history || !window.history.pushState) return;
@@ -3761,6 +3762,7 @@ function changeMilkDate(days) {
 
 function saveMilk() {
   const code = $('milkCustomer').value;
+  const wasEditingMilk = !!editingMilkEntryId;
   const c = customers.find(x => x.code === code);
   if (!code || !c) {
   showAppNotice('Kripya sahi Customer select karein!');
@@ -3824,15 +3826,29 @@ const snf = rateChart === 'Fat/SNF' ? inputQuality : otherQuality;
   entries.push(milkEntry);
 }
   persist();
-  __returnDashboardAfterEdit = false;
-  editingMilkEntryId = null;
-  
-  // Keep the selected date; after Morning save, move directly to Evening.
-  resetMilkForm(true, entryShift === 'Morning' ? 'Evening' : 'Evening');
+__returnDashboardAfterEdit = false;
+editingMilkEntryId = null;
+
+resetMilkForm(true, entryShift === 'Morning' ? 'Evening' : 'Evening');
+
+if (wasEditingMilk) {
+  __appHistoryRestore = true;
+  openCollectionTab(__milkEditReturnView, null, { preserveForm: true });
+  __appHistoryRestore = false;
+
+  history.replaceState({
+    rajputApp: true,
+    view: __milkEditReturnView,
+    kind: 'collection',
+    depth: (history.state?.depth || 0),
+    guard: false
+  }, '', location.href);
+} else {
   dashboard();
   renderMilkEntries();
-  showToast('Milk Entry Save Ho Gayi!');
 }
+
+showToast('Milk Entry Save Ho Gayi!');
 
 function saveMilkDraft() {
   const draft = {
@@ -4131,7 +4147,10 @@ function editMilkEntry(id) {
   if ($('milkTotal')) $('milkTotal').value = e.amount;
 
     // Pehle sab values set karein, phir { preserveForm: true } ke saath tab kholein:
-  
+  __milkEditReturnView =
+  $('collectionSummary') && !$('collectionSummary').classList.contains('hidden')
+    ? 'collectionSummary'
+    : 'milkCollection';
  openCollectionTab('milkCollection', null, { preserveForm: true });
   showToast('Entry edit ke liye load ho gayi hai!');
 
