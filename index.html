@@ -4328,27 +4328,63 @@ function runCsExport(action) {
 }
 
 
-function customerBalanceBeforeDate(code, fromDate, fromShift = 'Morning') {
+function getCustomerPartyType(code) {
+  const customer = customers.find(c => String(c.code) === String(code));
+  const advance = advanceEntries.find(a => String(a.code) === String(code));
+
+  return customer?.type || advance?.customerType || 'Seller';
+}
+  function customerBalanceBeforeDate(code, fromDate, fromShift = 'Morning') {
+  const partyType = getCustomerPartyType(code);
+
   const milkBefore = entries.filter(e => {
     if (String(e.code) !== String(code)) return false;
     if (String(e.date || '') < String(fromDate || '')) return true;
     if (String(e.date || '') > String(fromDate || '')) return false;
     return fromShift === 'Evening' && (e.shift || 'Morning') === 'Morning';
   });
-  const advancesBefore = advanceEntries.filter(a => String(a.code) === String(code) && String(a.date || '') < String(fromDate || ''));
-  const milkAmount = milkBefore.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  const paid = advancesBefore.filter(a => a.type === 'Pay').reduce((sum, a) => sum + Number(a.amount || 0), 0);
-  const received = advancesBefore.filter(a => a.type === 'Receive').reduce((sum, a) => sum + Number(a.amount || 0), 0);
-  const securityBefore = securityAdvanceEntries.filter(a => String(a.code) === String(code) && a.type === 'Deduct' && String(a.date || '') < String(fromDate || '')).reduce((sum,a)=>sum+Number(a.amount||0),0);
-  return milkAmount - paid + received - securityBefore;
-}
 
-function customerCurrentBalance(code) {
-  const milkAmount = entries.filter(e => String(e.code) === String(code)).reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const advancesBefore = advanceEntries.filter(a =>
+    String(a.code) === String(code) &&
+    String(a.date || '') < String(fromDate || '')
+  );
+
+  const milkAmount = milkBefore.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const paid = advancesBefore.filter(a => a.type === 'Pay')
+    .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+  const received = advancesBefore.filter(a => a.type === 'Receive')
+    .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+  const securityBefore = securityAdvanceEntries
+    .filter(a => String(a.code) === String(code) && a.type === 'Deduct' && String(a.date || '') < String(fromDate || ''))
+    .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+  const advanceBalance = partyType === 'Buyer'
+    ? paid - received
+    : -paid + received;
+
+  return milkAmount + advanceBalance - securityBefore;
+}
+  function customerCurrentBalance(code) {
+  const partyType = getCustomerPartyType(code);
+
+  const milkAmount = entries
+    .filter(e => String(e.code) === String(code))
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
   const list = advanceEntries.filter(a => String(a.code) === String(code));
-  const paid = list.filter(a => a.type === 'Pay').reduce((sum, a) => sum + Number(a.amount || 0), 0);
-  const received = list.filter(a => a.type === 'Receive').reduce((sum, a) => sum + Number(a.amount || 0), 0);
-  return milkAmount - paid + received;
+
+  const paid = list.filter(a => a.type === 'Pay')
+    .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+  const received = list.filter(a => a.type === 'Receive')
+    .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+  return partyType === 'Buyer'
+    ? milkAmount + paid - received
+    : milkAmount - paid + received;
 }
 
 function balanceLabel(value) {
@@ -4410,7 +4446,11 @@ const billQualityLabel = billQualityMode === 'Fat/SNF' ? 'SNF' : 'CLR';
   );
 
   const lastDue = leaderPreview ? 0 : customerBalanceBeforeDate(code, from, fromShift);
-  const currentPeriodBalance = totalA - totalAdvancePaid + totalAdvanceReceived - totalSecurityDeducted;
+  const advanceBalance = (c?.type || 'Seller') === 'Buyer'
+  ? totalAdvancePaid - totalAdvanceReceived
+  : -totalAdvancePaid + totalAdvanceReceived;
+
+const currentPeriodBalance = totalA + advanceBalance - totalSecurityDeducted;
   const netPayable = lastDue + currentPeriodBalance;
 
   const uniqueDates = Array.from(new Set(rows.map(r => r.date).filter(Boolean)));
@@ -4807,7 +4847,17 @@ function makeReport() {
     const previousBalance = (scope === 'Customer' && customerCode)
     ? customerBalanceBeforeDate(customerCode, from, 'Morning')
     : 0;
-  const netPayable = previousBalance + milkAmount - advancePaid + advanceReceived - securityDeducted;
+  const signedAdvanceBalance = reportAdvances.reduce((sum, a) => {
+  const party = customers.find(c => String(c.code) === String(a.code));
+  const isBuyer = party?.type === 'Buyer';
+  const amount = Number(a.amount || 0);
+
+  return sum + (isBuyer
+    ? (a.type === 'Pay' ? amount : -amount)
+    : (a.type === 'Pay' ? -amount : amount));
+}, 0);
+
+const netPayable = previousBalance + milkAmount + signedAdvanceBalance - securityDeducted;
   const selectedSections=Array.from(document.querySelectorAll('input[name="reportSection"]:checked')).map(x=>x.value);
   if(!selectedSections.length){showAppNotice('Kam se kam ek report section select karein.');return;}
   const dairyName=localStorage.getItem('rajput_dairy_name')||'Rajput Dairy Milk';
@@ -4865,10 +4915,24 @@ function saveAdvance() {
   const c = getAdvanceCustomerFromInput(), amount = Number($('advanceAmount').value);
   if (!c || !Number.isFinite(amount) || amount <= 0) { showAppNotice(!c ? 'Customer ka poora naam ya code select karein.' : 'Amount sahi se bharein!'); return; }
   const data = { date:$('advanceDate').value || today, type:currentAdvanceType, code:c.code, name:c.name || '', customerType:c.type || 'Seller', amount, remark:$('advanceRemark').value.trim() };
-  if (editingAdvanceId) { const old = advanceEntries.find(x => String(x.id) === String(editingAdvanceId)); if (old) Object.assign(old,data); editingAdvanceId = null; }
-  else advanceEntries.push({ id:Date.now().toString(), createdAt:Date.now(), ...data });
- __returnDashboardAfterEdit = false;
-  persist(); showAppNotice('Advance payment save ho gaya!'); show('advance');
+  const wasEditing = !!editingAdvanceId;
+
+if (wasEditing) {
+  const old = advanceEntries.find(x => String(x.id) === String(editingAdvanceId));
+  if (old) Object.assign(old, data);
+  editingAdvanceId = null;
+} else {
+  advanceEntries.push({ id: Date.now().toString(), createdAt: Date.now(), ...data });
+}
+
+__returnDashboardAfterEdit = false;
+persist();
+showAppNotice('Advance payment save ho gaya!');
+
+if (wasEditing) {
+  history.back();
+} else {
+  show('advance');
 }
 function changeAdvanceMonth(direction) {
   const input = $('advanceMonth'); if (!input) return;
@@ -4883,7 +4947,7 @@ function renderAdvances() {
 }
 function editAdvance(id) {
   const a=advanceEntries.find(x=>String(x.id)===String(id)); if(!a)return;
-  __returnDashboardAfterEdit = true;
+  
   editingAdvanceId=String(id); refreshAdvanceCustomerOptions(); $('advanceDate').value=a.date||today; $('advanceCode').value=a.code||''; $('advanceName').value=a.name||''; $('advanceCustomerType').value=a.customerType||'Seller'; $('advanceAmount').value=a.amount||''; $('advanceRemark').value=a.remark||''; setAdvanceType(a.type||'Pay'); show('advanceForm');
 }
 function deleteAdvance(id) { if(confirm('Kya aap is entry ko delete karna chahte hain?')) { advanceEntries=advanceEntries.filter(x=>String(x.id)!==String(id)); persist(); renderAdvances(); } }
@@ -5247,7 +5311,9 @@ function customerMilkPDFHTML() {
   const paid = advances.filter(a => a.type === 'Pay').reduce((s, a) => s + Number(a.amount || 0), 0);
   const received = advances.filter(a => a.type === 'Receive').reduce((s, a) => s + Number(a.amount || 0), 0);
 
-  const currentPeriodBalance = milkAmount - paid + received;
+  const currentPeriodBalance = customer.type === 'Buyer'
+  ? milkAmount + paid - received
+  : milkAmount - paid + received;
   const previousBalance = customerBalanceBeforeDate(code, from, 'Morning');
   const balance = previousBalance + currentPeriodBalance;
   const payable = Math.max(0, balance);
