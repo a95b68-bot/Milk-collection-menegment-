@@ -4934,6 +4934,7 @@ if (wasEditing) {
 } else {
   show('advance');
 }
+}
 function changeAdvanceMonth(direction) {
   const input = $('advanceMonth'); if (!input) return;
   const current = input.value || localMonthISO(), [year,month] = current.split('-').map(Number);
