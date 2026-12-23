@@ -4998,11 +4998,7 @@ __returnDashboardAfterEdit = false;
 persist();
 showAppNotice('Advance payment save ho gaya!');
 
-if (wasEditing) {
-  showReplaceHistory('advance');
-} else {
-  show('advance');
-}
+showReplaceHistory('advance');
 }
 function changeAdvanceMonth(direction) {
   const input = $('advanceMonth'); if (!input) return;
