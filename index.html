@@ -4956,7 +4956,7 @@ function openAdvanceForm() {
     $('advanceCustomerType').value = ''; $('advanceAmount').value = ''; $('advanceRemark').value = '';
     setAdvanceType('Pay');
   }
-  show('advanceForm');
+  showReplaceHistory('advanceForm');
 }
 function setAdvanceType(type) {
   currentAdvanceType = type;
@@ -5030,7 +5030,7 @@ function renderAdvances() {
 function editAdvance(id) {
   const a=advanceEntries.find(x=>String(x.id)===String(id)); if(!a)return;
   
-  editingAdvanceId=String(id); refreshAdvanceCustomerOptions(); $('advanceDate').value=a.date||today; $('advanceCode').value=a.code||''; $('advanceName').value=a.name||''; $('advanceCustomerType').value=a.customerType||'Seller'; $('advanceAmount').value=a.amount||''; $('advanceRemark').value=a.remark||''; setAdvanceType(a.type||'Pay'); show('advanceForm');
+  editingAdvanceId=String(id); refreshAdvanceCustomerOptions(); $('advanceDate').value=a.date||today; $('advanceCode').value=a.code||''; $('advanceName').value=a.name||''; $('advanceCustomerType').value=a.customerType||'Seller'; $('advanceAmount').value=a.amount||''; $('advanceRemark').value=a.remark||''; setAdvanceType(a.type||'Pay'); showReplaceHistory('advanceForm');
 }
 function deleteAdvance(id) { if(confirm('Kya aap is entry ko delete karna chahte hain?')) { advanceEntries=advanceEntries.filter(x=>String(x.id)!==String(id)); persist(); renderAdvances(); } }
 function printAdvance(id) { const a=advanceEntries.find(x=>String(x.id)===String(id)); if(!a)return; const w=window.open('','_blank'); if(!w){showAppNotice('Pop-up allow karein.');return;} w.document.write(`<h2>Rajput Dairy Milk — Advance Receipt</h2><p>Date: ${escapeHtml(a.date||'')}</p><p>Customer: ${escapeHtml(a.name||'')} (${escapeHtml(a.code||'')})</p><p>Type: ${a.type}</p><h3>Amount: ₹${Number(a.amount||0).toFixed(2)}</h3><p>${escapeHtml(a.remark||'')}</p>`);w.document.close();w.print();}
