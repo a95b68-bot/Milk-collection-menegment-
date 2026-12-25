@@ -3254,7 +3254,7 @@ if (isOnlyFat) {
     showToast('Customer Rate Settings Saved!');
     if (leaderRateSettingsMode) {
       leaderRateSettingsMode = false;
-      showReplaceHistory('leaderRateChanger');
+      history.back();
     } else {
       appBack();
     }
@@ -3334,7 +3334,7 @@ if (isFatClr) {
     currentRateTargetCustomer = null;
     if (leaderRateSettingsMode) {
       leaderRateSettingsMode = false;
-      showReplaceHistory('leaderRateChanger');
+      history.back();
     } else {
       appBack();
     }
