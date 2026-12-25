@@ -2355,6 +2355,15 @@ window.addEventListener('popstate', function(event) {
     $('milkCollection') && !$('milkCollection').classList.contains('hidden');
 
   if (state && state.rajputApp) {
+    if (
+  state.view === 'home' &&
+  (Number(state.depth) || 0) === 0 &&
+  !state.guard
+) {
+  __appHistoryRestore = false;
+  history.forward();
+  return;
+}
     const nextView = state.kind === 'collection'
       ? (state.view === 'collection' || !state.view ? 'milkCollection' : state.view)
       : (state.view || 'home');
